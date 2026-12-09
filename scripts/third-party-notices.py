@@ -1,0 +1,127 @@
+#!/usr/bin/env python3
+"""Writes THIRD_PARTY_NOTICES.md: licenses of everything shipped in ShellHarbor.app.
+
+Rust: crates reachable from the workspace binaries through normal and build
+dependencies (no dev dependencies), for the shipped platforms (macOS, Linux, Windows). Web: the production dependencies
+in app/package.json with their transitive dependencies. Run after dependency
+updates: `python3 scripts/third-party-notices.py`.
+
+The output is not committed: scripts/build-app.sh generates it before every bundle build
+and Tauri ships it as a resource. Files are read and written as UTF-8 so the script
+behaves the same on Windows.
+"""
+import json, re, subprocess, sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+# Monaco ships the notices of code it includes in ThirdPartyNotices.txt.
+LICENSE_NAMES = ("LICENSE", "LICENCE", "COPYING", "NOTICE", "THIRDPARTYNOTICES", "THIRD-PARTY", "THIRD_PARTY")
+
+# Choice made for dual-licensed web packages, shown next to the SPDX expression.
+LICENSE_CHOICE = {"dompurify": "used under Apache-2.0", "elkjs": "used under EPL-2.0"}
+
+# Shipped material that is not a package of its own: the codicon icon font that monaco-editor
+# bundles (codicon.ttf). The font file carries no license metadata; its source project,
+# microsoft/vscode-codicons, licenses the icons under CC-BY-4.0 (code under MIT).
+EXTRA_WEB = [{
+    "name": "codicons (codicon.ttf, bundled in monaco-editor)", "version": "1.15",
+    "license": "CC-BY-4.0", "url": "https://github.com/microsoft/vscode-codicons",
+    "texts": ["Codicons, icon font of Visual Studio Code. Copyright (c) Microsoft Corporation.\n"
+              "Licensed under the Creative Commons Attribution 4.0 International Public License:\n"
+              "https://creativecommons.org/licenses/by/4.0/legalcode\n"
+              "Source: https://github.com/microsoft/vscode-codicons (LICENSE). Included unmodified, as\n"
+              "shipped in the monaco-editor package. Provided as is, without warranties."],
+}]
+
+
+def repo_url(repository) -> str:
+    """Browsable URL from a package.json `repository` field (string or object)."""
+    url = repository.get("url", "") if isinstance(repository, dict) else (repository or "")
+    if re.fullmatch(r"(github:)?[\w.-]+/[\w.-]+", url):
+        url = "https://github.com/" + url.removeprefix("github:")
+    url = re.sub(r"^(git\+)?(git|ssh|https?)://(git@)?", "https://", url)
+    return url.removesuffix(".git")
+
+
+def license_texts(folder: Path) -> list[str]:
+    texts = []
+    for f in sorted(folder.iterdir()):
+        if f.is_file() and f.name.upper().startswith(LICENSE_NAMES):
+            texts.append(f.read_text(encoding="utf-8", errors="replace").strip())
+    return texts
+
+
+PLATFORMS = ("aarch64-apple-darwin", "x86_64-unknown-linux-gnu", "x86_64-pc-windows-msvc")
+
+
+def rust() -> list[dict]:
+    found = {}
+    for platform in PLATFORMS:
+        for item in rust_for(platform):
+            found[(item["name"], item["version"])] = item
+    return list(found.values())
+
+
+def rust_for(platform: str) -> list[dict]:
+    meta = json.loads(subprocess.check_output(
+        ["cargo", "metadata", "--format-version", "1", "--filter-platform", platform], cwd=ROOT))
+    pkgs = {p["id"]: p for p in meta["packages"]}
+    nodes = {n["id"]: n for n in meta["resolve"]["nodes"]}
+    members = set(meta["workspace_members"])
+    seen, todo = set(), list(members)
+    while todo:
+        pid = todo.pop()
+        if pid in seen:
+            continue
+        seen.add(pid)
+        for d in nodes[pid]["deps"]:
+            if any(k["kind"] in (None, "build") for k in d["dep_kinds"]):
+                todo.append(d["pkg"])
+    out = []
+    for pid in seen - members:
+        p = pkgs[pid]
+        out.append({"name": p["name"], "version": p["version"], "license": p.get("license") or "see text",
+                    "url": p.get("repository") or "", "texts": license_texts(Path(p["manifest_path"]).parent)})
+    return out
+
+
+def web() -> list[dict]:
+    app = ROOT / "app"
+    lock = json.loads((app / "package-lock.json").read_text(encoding="utf-8"))["packages"]
+    out = []
+    for path, info in lock.items():
+        if not path or info.get("dev") or info.get("devOptional") or info.get("optional"):
+            continue
+        folder = app / path
+        name = path.split("node_modules/")[-1]
+        license = info.get("license", "see text")
+        if name in LICENSE_CHOICE:
+            license += f", {LICENSE_CHOICE[name]}"
+        manifest = folder / "package.json"
+        url = repo_url(json.loads(manifest.read_text(encoding="utf-8")).get("repository")) if manifest.is_file() else ""
+        out.append({"name": name, "version": info.get("version", ""), "license": license, "url": url,
+                    "texts": license_texts(folder) if folder.is_dir() else []})
+    return out + EXTRA_WEB
+
+
+def main() -> None:
+    lines = ["# Third-party notices", "",
+             "ShellHarbor includes the following open-source components. Generated by",
+             "`scripts/third-party-notices.py`; do not edit by hand.", ""]
+    for title, items in (("Rust crates", rust()), ("Web components", web())):
+        items.sort(key=lambda x: (x["name"].lower(), x["version"]))
+        lines += [f"## {title}", "", "| Component | Version | License |", "|---|---|---|"]
+        lines += [f"| {i['name']} | {i['version']} | {i['license']} |" for i in items]
+        lines.append("")
+        for i in items:
+            lines += [f"### {i['name']} {i['version']}", "", f"License: {i['license']}" + (f" ({i['url']})" if i["url"] else ""), ""]
+            for t in i["texts"]:
+                lines += ["```text", t.replace("```", "'''"), "```", ""]
+            if not i["texts"]:
+                lines += ["The package ships no separate license file; its license is the one named above.", ""]
+    (ROOT / "THIRD_PARTY_NOTICES.md").write_text("\n".join(lines), encoding="utf-8", newline="\n")
+    print("THIRD_PARTY_NOTICES.md written", file=sys.stderr)
+
+
+if __name__ == "__main__":
+    main()

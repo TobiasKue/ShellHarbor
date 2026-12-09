@@ -1,0 +1,63 @@
+name: Bug report
+description: Something does not work as described
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting! **Please do not paste terminal output that contains secrets, tokens or personal data.**
+  - type: dropdown
+    id: part
+    attributes:
+      label: Which part?
+      options:
+        - Terminals / background service (harbor-daemon)
+        - Projects and worktrees
+        - File tree and editor
+        - Changes, diff and merge view
+        - Review
+        - Search, palette and saved commands
+        - Agent status (Claude Code, Codex CLI) and notifications
+        - Claude Code subagents
+        - Dev servers and browser tabs
+        - Preview (Markdown, HTML, images, PDF)
+        - Several windows / layout
+        - Installation / build
+        - Documentation
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened, and what did you expect?
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+  - type: dropdown
+    id: os
+    attributes:
+      label: Operating system
+      options:
+        - macOS
+        - Linux
+        - Windows
+    validations:
+      required: true
+  - type: input
+    id: versions
+    attributes:
+      label: Versions
+      description: ShellHarbor, operating system version, shell (e.g. macOS 15.2, zsh 5.9; Ubuntu 24.04, bash 5.2; Windows 11, PowerShell 7.5)
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Log excerpt
+      description: |
+        Daemon log `daemon.log` in the state folder: `~/Library/Application Support/ShellHarbor/` (macOS),
+        `~/.local/state/shellharbor/` (Linux), `%LOCALAPPDATA%\ShellHarbor\` (Windows). Please remove anything personal.
+      render: text

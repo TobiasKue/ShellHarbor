@@ -1,0 +1,128 @@
+# Architecture
+
+```
+┌──────────────── ShellHarbor.app ────────────────┐        ┌──────── harbor-daemon ────────┐
+│ WebView (React, xterm.js, Monaco)                        │        │ one PTY + child per       │
+│   │ invoke / events / binary channels                    │        │ session, 4 MiB scrollback │
+│ Rust core (Tauri)                                        │ socket │ ring buffer, attached     │
+│   daemon.rs  ── client ──────────────────────────────────┼─/pipe──▶ clients, exit tracking    │
+│   git.rs / files.rs  ── `git` CLI, file system           │        └───────────────────────────┘
+│   projects.rs / reviews.rs ── JSON in the state folder   │
+└──────────────────────────────────────────────────────────┘
+```
+
+| Part | Path | Job |
+|---|---|---|
+| Protocol | `crates/harbor-protocol` | Frame format, messages, state folder paths |
+| Daemon | `crates/harbor-daemon` | Owns terminals; survives the app |
+| App core | `app/src-tauri` | Tauri commands: daemon client, git, files, projects, reviews |
+| UI | `app/src` | React; `store.ts` (projects, sessions), `files.ts` (tree, changes, viewer, review) |
+
+## Why a daemon
+
+Terminals must outlive the window: an agent keeps working while the app restarts after an update or
+a crash. `harbor-daemon` runs in its own session (`setsid`), ignores `SIGHUP`, takes an exclusive
+`flock` on `daemon.lock` so there is only one per state folder, and listens on `daemon.sock`
+(mode 0600 in a 0700 folder). The app starts it from its own `Contents/MacOS` folder (Linux: next to
+the app binary; from an AppImage, a copy in `bin/` of the state folder) when it cannot connect. `harbor-daemon stop` ends it together with all terminals.
+
+On Windows the same roles are filled differently (all behind `harbor_protocol::transport` and
+`#[cfg(windows)]`; the Unix code paths are unchanged):
+
+* **Transport:** a named pipe `\\.\pipe\shellharbor-<user>` (plus a hash of `HARBOR_STATE_DIR`
+  if set) instead of the socket. It is created with a protected DACL that grants access to the
+  current user's SID and SYSTEM only (the default pipe DACL would give *Everyone* read access) and
+  rejects remote clients; `first_pipe_instance` keeps a second daemon from serving it.
+* **Detached start:** `CREATE_NO_WINDOW | DETACHED_PROCESS | CREATE_NEW_PROCESS_GROUP`, plus
+  `CREATE_BREAKAWAY_FROM_JOB` where the job of the app allows it (retried without when refused), so
+  closing the app or the terminal that started it does not end the daemon.
+* **Single instance:** `daemon.lock` in the state folder via `File::try_lock` (`LockFileEx`).
+* **Stop:** no signals; `harbor-daemon stop` (pipe `shutdown`, waits until the daemon has exited).
+  Run in a console, Ctrl+C, Ctrl+Break and closing the console stop it as SIGTERM does on Unix.
+  The NSIS installer and uninstaller call `harbor-daemon stop` first, since Windows cannot replace
+  a running executable.
+* **PTY:** ConPTY through `portable-pty`. ConPTY keeps the output pipe open after the shell
+  exits, so a waiter thread closes the pseudoconsole when the child ends; the reader then drains
+  the remaining output and reports the exit.
+* **Foreground program:** no terminal process group; a Toolhelp32 snapshot gives the deepest
+  descendant of the shell (console helpers skipped), named without `.exe`.
+
+## Protocol
+
+Each frame is `[u32 big-endian length][u8 kind][payload]`.
+
+* kind 0: JSON. Client → daemon `{"req": n, "type": …}`, daemon → client `{"req": n, "type": …}`
+  as answer or without `req` as a broadcast to all clients (`created`, `updated`, `exited`,
+  `removed`).
+* kind 1: terminal bytes `[u64 big-endian session id][bytes]`: input towards the daemon, output
+  towards the client.
+
+`attach` first sends the scrollback, then live output; both happen under one lock, so no byte is
+lost or repeated. If older output was dropped, the replay starts after the next newline so it does
+not begin inside an escape sequence. `PROTOCOL_VERSION` is checked in `hello`.
+
+Sessions carry a free-form `meta` object owned by the app (`projectId`, `worktreePath`, `title`), so
+the daemon stays the single source of truth for which terminals exist and where they belong.
+
+## State on disk
+
+macOS `~/Library/Application Support/ShellHarbor/`, Linux `$XDG_STATE_HOME/shellharbor/` (default
+`~/.local/state/shellharbor/`), Windows `%LOCALAPPDATA%\ShellHarbor\`, or `$HARBOR_STATE_DIR`. On Linux the XDG *state* home is used rather
+than the data home: everything here is local runtime state (socket, log, open projects, review
+marks), not documents to keep or sync.
+
+| File | Content |
+|---|---|
+| `daemon.sock` (not on Windows), `daemon.lock`, `daemon.log` | Daemon |
+| `projects.json` | Open projects and their review scope |
+| `reviews.json` | Per worktree and file: content fingerprint at review time |
+
+UI layout (selection, tabs, panel sizes, open files) lives in the web view's `localStorage`.
+
+## Several windows
+
+Windows are labelled `main`, `main-2`, … (`app/src-tauri/src/windows.rs`, `app/src/windows.ts`).
+Each window runs its own page with its own sidebar, selected worktree, open editors and its own
+connection to the daemon (the daemon serves several clients; events of a connection go only to its
+window). Shared between windows through `localStorage` plus a `harbor-sync` event
+(`app/src/lib/share.ts`): the dock layout and browser tabs per worktree (`harbor.layout.v1`) and the
+open viewer items (`harbor.files.v1`). Per window: the selection (`harbor.windows.v1`, which also
+lists the windows to reopen at start; a window closed by the user is removed, quitting keeps all)
+and expanded folders.
+
+A terminal or browser tab is shown by one window only. Every window tells the backend which of them
+its dock shows (`claim_tabs`); the first window gets a tab, the others show "Shown in another
+window" with "Show here" (`take_tab`). When the owner stops showing it or closes, the tab passes to
+another window that shows it. So a terminal never gets input or resizes from two windows, and a
+browser tab's child webview exists once: it lives in the owning window and is moved with
+`Webview::reparent` when another window takes it over. Editors are not exclusive: the same file
+open in two windows has two separate buffers.
+
+Quit (⌘Q) goes to the focused window, which asks once if any window has unsaved edits. Closing a
+window asks only about its own edits (about all when it is the last one). Notifications and the
+Dock badge come from one window (`main`, else the lowest number), and only while no window of the
+app is focused; a bell cleared in one window is cleared in all.
+
+## Decisions
+
+| Topic | Decision | Reason |
+|---|---|---|
+| Framework | Tauri 2 with React and Vite | Small native app, web components for terminal and editor |
+| Terminal | xterm.js; WebGL renderer only while visible | WebKit allows only a few WebGL contexts |
+| Git | `git` CLI instead of libgit2 | Same behaviour and config as in the user's terminal |
+| Search | `git grep --untracked` | Always available, respects `.gitignore` |
+| Shell | `$SHELL -l`, fallback `/bin/zsh` (Linux `/bin/sh`); `LANG` if unset from `AppleLocale` (macOS) or `C.UTF-8` (Linux). Windows: `pwsh.exe -NoLogo` if on `PATH`, else `powershell.exe -NoLogo`, no zsh integration, no `LANG`. `HARBOR_SHELL` overrides the program everywhere (e.g. `wsl.exe`) | Apps started from Finder get almost no environment; Linux desktop sessions pass theirs on; there is no settings file yet, so an environment variable selects WSL |
+| New worktrees | `<parent>/<repo>.worktrees/<branch>` | Outside the repository, editable in the dialog |
+| Viewer | Right of the terminals, can be maximised | Terminals stay the main area |
+| "Finished" marker | Output bursts of at least 5 s that end while unseen, a bell, or an exit | Log lines of a dev server should not count |
+| Review scope | One mode per project (include or exclude); templates plus own patterns; nothing chosen = everything | Simple to reason about; templates cover the usual "project files and tests, not the rest" |
+| Review patterns | Small `.gitignore`-like subset: `dir/`, names without slash at any depth (also folder names), `**` | Predictable; template patterns such as `*.Tests` must match test projects anywhere |
+| Templates | Defined in the UI code (`app/src/lib/review.ts`), suggested from marker files | Easy to extend; no file format to maintain yet |
+| Review validity | FNV-1a fingerprint of the file content | A change after the review re-opens it; stable across Rust versions |
+| Claude status | Read SessionPulse's status files (format v2), match by process tree (`proc_pidinfo`, Linux `/proc/<pid>/stat`, Windows Toolhelp32 snapshot) | No second hook; one source of truth for Claude Code states |
+| Codex status | Parse OSC 7501 reports in each terminal's xterm (`lib/programStatus.ts`); `idle` after `working` = turn finished; Claude statuses and these share `AgentStatus` (`agent: "claude" \| "codex" \| …`) | Codex 0.174 emits them unprompted, so no hook, `notify` script or change to `~/.codex`; rollout files are held by Codex's app-server daemon, not the process in the terminal, and record no approvals; hooks would need the user's config |
+| Claude subagents | `src-tauri/src/subagents.rs` lists `~/.claude/projects/*/<session>/subagents/agent-*.jsonl` (+ `.meta.json`) and reads a transcript from a byte offset up to the last complete line; status `done` from the meta file's `finished` flag, else `running`, or `stale` after 30 min of silence; polled (3 s list, 1 s open tab), only for sessions shown in the sidebar or with an open tab; tab `sub:<session>:<agent>` next to the docs, title in the layout (`subs`) | Subagents run inside the claude process (no TTY); no watcher on all of `~/.claude`; the parent transcript is not scanned (large, and background agents get their `tool_result` at launch) |
+| Commit warning | Only for staged files in scope that are not reviewed | That is what the commit contains |
+| Browser tabs | Native child webview per tab (`Window::add_child`, Tauri `unstable`), laid over the tab's slot; hidden while a tab is dragged or a palette, dialog or menu is open; capability bound to the app windows (`main`, `main-*`), navigation to app origins refused; lives in the window that shows it | Pages that refuse iframes load; history works |
+| Platforms | macOS, Linux and Windows from one code base; macOS-only parts (`#[cfg(target_os = "macos")]`): app menu, Dock badge, disclaimed daemon spawn, `AppleLocale`, Homebrew git paths, browser-tab inset; Windows-only parts (`#[cfg(windows)]`): named pipe, detached spawn flags, ConPTY exit handling, Toolhelp32, console ctrl events, `CREATE_NO_WINDOW` for git, NSIS hooks | Linux uses `setsid` spawn, `/proc`, XDG paths, `git` from `PATH`, no menu bar (it would take Ctrl+C/V from the shell); Windows likewise has no menu bar, takes `git` from `PATH`, keeps state in `%LOCALAPPDATA%` and joins paths with `/` as git prints them |
+| Shortcuts | ⌘ on macOS, Ctrl+Shift on Linux/Windows (⌘⇧ → Ctrl+Shift+Alt); one helper `app/src/lib/keys.ts`; texts are written with ⌘ and converted at runtime | Ctrl alone belongs to the shell |

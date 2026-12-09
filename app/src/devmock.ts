@@ -1,0 +1,476 @@
+// Browser-only mock of the Tauri backend, for looking at the UI without the app
+// (`npm run dev:web`, then open http://localhost:1420). Never used inside Tauri.
+
+import { mockIPC, mockWindows } from "@tauri-apps/api/mocks";
+import type { Change, Entry, SessionInfo } from "./api";
+
+const ROOT = "/Users/dev/projects/acme-web";
+const WT2 = "/Users/dev/projects/acme-web.worktrees/feature-checkout";
+const WT3 = "/Users/dev/projects/acme-web.worktrees/fix-session-expiry";
+const API = "/Users/dev/projects/acme-api";
+
+/** src/auth.ts around the given body of `login` (conflicted in the demo). */
+function authFile(body: string): string {
+  return [
+    "export interface Session {",
+    "  ok: boolean;",
+    "  token: string;",
+    "  ttl: number;",
+    "}",
+    "",
+    "export async function login(user: string): Promise<Session> {",
+    '  const res = await fetch("/api/login", { method: "POST", body: user });',
+    body,
+    "}",
+    "",
+    "export async function refresh(session: Session) {",
+    '  await fetch("/api/refresh", { headers: { Authorization: `Bearer ${session.token}` } });',
+    "}",
+    "",
+  ].join("\n");
+}
+
+const files: Record<string, string> = {
+  "README.md": [
+    "# Acme Web",
+    "",
+    "A sample project with a [guide](docs/index.html) and [data](docs/data.json).",
+    "",
+    "## Tasks",
+    "",
+    "- [x] Login",
+    "- [ ] Validate the form",
+    "",
+    "| Module | Status |",
+    "| ----- | ------ |",
+    "| auth  | done   |",
+    "| ui    | open   |",
+    "",
+    "```ts",
+    "export const greet = (name: string) => `Hello ${name}`;",
+    "```",
+    "",
+    "```mermaid",
+    "flowchart LR",
+    "  A[Login] --> B{Valid?}",
+    "  B -- yes --> C[Dashboard]",
+    "  B -- no --> A",
+    "```",
+    "",
+    "![Logo](assets/logo.svg) ![Screenshot](assets/screenshot.png)",
+    "",
+  ].join("\n"),
+  "docs/data.json":
+    '{"name":"acme-web","features":["login","dashboard"],"limits":{"users":250,"ratio":0.75,"beta":true,"owner":null}}\n',
+  "docs/broken.json": '{\n  "name": "acme-web",\n  "version": 1,\n}\n',
+  "docs/config.xml":
+    '<?xml version="1.0" encoding="UTF-8"?><config><server host="localhost" port="8080"/><users><user id="1">admin</user><user id="2">guest</user></users></config>\n',
+  "docs/index.html":
+    '<!doctype html><html><head><style>body{font-family:sans-serif;padding:2em}h1{color:#2563eb}</style></head><body><h1>Guide</h1><p>A static HTML page.</p><img src="../assets/logo.svg" width="64"></body></html>\n',
+  "docs/manual.pdf": "",
+  "assets/logo.svg":
+    '<svg xmlns="http://www.w3.org/2000/svg" width="120" height="120" viewBox="0 0 120 120">\n  <circle cx="60" cy="60" r="50" fill="#7cc4ff"/>\n  <path d="M35 65 L55 85 L88 40" stroke="#0f1318" stroke-width="10" fill="none" stroke-linecap="round"/>\n</svg>\n',
+  "assets/screenshot.png": "",
+  "package.json": '{\n  "name": "acme-web",\n  "version": "1.0.0"\n}\n',
+  "src/main.ts": [
+    'import { login, refresh } from "./auth";',
+    'import { fmt } from "./util/format";',
+    "",
+    "const TIMEOUT_MS = 15 * 60_000;",
+    "",
+    "export async function start(user: string) {",
+    "  const session = await login(user);",
+    "  if (!session.ok) {",
+    '    return redirect("/login?expired=1");',
+    "  }",
+    "  setInterval(() => refresh(session), TIMEOUT_MS / 2);",
+    "  console.log(`Signed in as ${user} (${fmt(session.ttl / 60)} min)`);",
+    "  return session;",
+    "}",
+    "",
+    "function redirect(to: string) {",
+    "  window.location.assign(to);",
+    "}",
+    "",
+  ].join("\n"),
+  "src/auth.ts": authFile(
+    [
+      "<<<<<<< HEAD",
+      "  if (!res.ok) throw new Error(`Login failed: ${res.status}`);",
+      "  return res.json();",
+      "=======",
+      '  if (!res.ok) return { ok: false, token: "", ttl: 0 };',
+      "  const data = await res.json();",
+      "  return { ok: true, token: data.token, ttl: data.ttl ?? 900 };",
+      ">>>>>>> feature/checkout",
+    ].join("\n"),
+  ),
+  "src/util/format.ts": "export const fmt = (n: number) => n.toFixed(2);\n",
+};
+
+function listDir(dir: string): Entry[] {
+  const root = dir.startsWith(WT2) ? WT2 : ROOT;
+  const rel = dir === root ? "" : dir.slice(root.length + 1) + "/";
+  const names = new Map<string, boolean>();
+  for (const f of Object.keys(files)) {
+    if (!f.startsWith(rel)) continue;
+    const rest = f.slice(rel.length);
+    const [head, ...more] = rest.split("/");
+    names.set(head, more.length > 0);
+  }
+  if (!rel) names.set("node_modules", true);
+  return [...names.entries()]
+    .map(([name, isDir]) => ({
+      name,
+      path: `${dir}/${name}`,
+      isDir,
+      isSymlink: false,
+      ignored: name === "node_modules",
+    }))
+    .sort((a, b) => Number(b.isDir) - Number(a.isDir) || a.name.localeCompare(b.name));
+}
+
+const sessions: SessionInfo[] = [
+  mk(1, ROOT, "zsh", "Tests"),
+  mk(2, ROOT, "claude", ""),
+  mk(3, WT2, "npm", "Dev server"),
+  mk(4, WT2, "codex", ""),
+  mk(5, WT3, "claude", ""),
+];
+
+const claude = (shellPid: number, title: string, state: string, detail: string, tool: string | null, tasks = 0) => ({
+  agent: "claude",
+  shellPid,
+  sessionId: `c${shellPid}`,
+  title,
+  state,
+  detail,
+  tool,
+  activity: 0,
+  turnStarted: 0,
+  tasksDone: tasks ? 2 : 0,
+  tasksTotal: tasks,
+  agents: 0,
+});
+
+function mk(id: number, wt: string, fg: string, title: string): SessionInfo {
+  return {
+    id,
+    cwd: wt,
+    pid: 1000 + id,
+    created_at: Date.now() - (10 - id) * 60000,
+    cols: 120,
+    rows: 32,
+    alive: true,
+    exit_code: null,
+    foreground: fg,
+    meta: { worktreePath: wt, projectId: "p1", title },
+  };
+}
+
+type Ch = { onmessage: (m: ArrayBuffer) => void };
+const channels = new Map<number, Ch>();
+const enc = new TextEncoder();
+const send = (id: number, s: string) => channels.get(id)?.onmessage(enc.encode(s).buffer as ArrayBuffer);
+const prompt = (id: number) => send(id, "\r\n\x1b[32m➜\x1b[0m \x1b[36macme-web\x1b[0m ");
+
+const changes: Change[] = [
+  { rel: "src/auth.ts", orig: null, code: "U", area: "conflict" },
+  { rel: "src/main.ts", orig: null, code: "M", area: "unstaged" },
+  { rel: "package.json", orig: null, code: "M", area: "staged" },
+  { rel: "src/util/format.ts", orig: null, code: "?", area: "untracked" },
+];
+
+const head: Record<string, string> = {
+  "src/main.ts": [
+    'import { login } from "./auth";',
+    "",
+    "const TIMEOUT_MS = 5 * 60_000;",
+    "",
+    "export async function start(user: string) {",
+    "  const session = await login(user);",
+    "  if (!session.ok) {",
+    '    return redirect("/login");',
+    "  }",
+    "  console.log(`Signed in as ${user}`);",
+    "  return session;",
+    "}",
+    "",
+    "function redirect(to: string) {",
+    "  window.location.href = to;",
+    "}",
+    "",
+  ].join("\n"),
+  "package.json": '{\n  "name": "acme-web",\n  "version": "0.9.0"\n}\n',
+};
+
+const project = {
+  id: "p1",
+  name: "acme-web",
+  path: ROOT,
+  review: { mode: "include", templates: ["node"], patterns: ["src/auth.ts"] },
+};
+const apiProject = {
+  id: "p2",
+  name: "acme-api",
+  path: API,
+  review: { mode: "include", templates: [], patterns: [] },
+};
+
+const wt = (path: string, branch: string, isMain = false) => ({
+  path,
+  head: path.length.toString(16).padEnd(7, "a"),
+  branch,
+  isMain,
+  bare: false,
+  locked: false,
+  prunable: false,
+  noGit: false,
+});
+
+const status: Record<string, object> = {
+  [ROOT]: { branch: "main", upstream: "origin/main", ahead: 2, behind: 0, changed: 2, untracked: 1, conflicted: 1 },
+  [WT2]: { branch: "feature/checkout", upstream: null, ahead: 3, behind: 0, changed: 4, untracked: 0, conflicted: 0 },
+  [WT3]: { branch: "fix/session-expiry", upstream: null, ahead: 1, behind: 0, changed: 1, untracked: 0, conflicted: 0 },
+};
+
+const reviewed = new Set<string>(["package.json"]);
+
+export function installDevMock() {
+  // Web.tsx falls back to iframes (no native webviews in a plain browser).
+  (window as { __HARBOR_MOCK__?: boolean }).__HARBOR_MOCK__ = true;
+  mockWindows("main");
+  mockIPC(
+    (cmd, a) => {
+      const args = (a ?? {}) as Record<string, any>;
+      switch (cmd) {
+        case "list_projects":
+          return [project, apiProject];
+        case "list_worktrees":
+          return args.path === API
+            ? [wt(API, "main", true)]
+            : [wt(ROOT, "main", true), wt(WT2, "feature/checkout"), wt(WT3, "fix/session-expiry")];
+        case "worktree_status":
+          return (
+            status[args.path] ?? {
+              branch: "main",
+              upstream: "origin/main",
+              ahead: 0,
+              behind: 0,
+              changed: 0,
+              untracked: 0,
+              conflicted: 0,
+            }
+          );
+        case "claude_statuses":
+          return [
+            claude(1002, "Fix login", "working", "tool", "Bash", 5),
+            claude(1005, "Refresh", "waiting", "permission", "Edit"),
+          ].filter((c) => (args.shells as number[]).includes(c.shellPid));
+        case "claude_subagents":
+          return args.sessionId === "c1002"
+            ? [
+                {
+                  agentId: "a1",
+                  description: "Find the root cause",
+                  agentType: "Explore",
+                  started: Date.now() - 95_000,
+                  lastActivity: Date.now() - 2_000,
+                  status: "running",
+                },
+                {
+                  agentId: "a2",
+                  description: "Expiry tests",
+                  agentType: "general-purpose",
+                  started: Date.now() - 400_000,
+                  lastActivity: Date.now() - 120_000,
+                  status: "done",
+                },
+              ]
+            : [];
+        case "claude_subagent_read":
+          return args.offset
+            ? { entries: [], offset: 1, reset: false, more: false }
+            : {
+                entries: [
+                  {
+                    kind: "prompt",
+                    text: "Find out why the login fails after the session expires.",
+                    ts: "",
+                  },
+                  { kind: "text", text: "I will look at the form first.", ts: "" },
+                  {
+                    kind: "tool",
+                    id: "t1",
+                    name: "Read",
+                    arg: "src/login/LoginForm.tsx",
+                    input: '{\n  "file_path": "src/login/LoginForm.tsx"\n}',
+                    ts: "",
+                  },
+                  {
+                    kind: "result",
+                    id: "t1",
+                    text: "export function LoginForm() { … }",
+                    error: false,
+                    truncated: false,
+                    ts: "",
+                  },
+                  { kind: "tool", id: "t2", name: "Bash", arg: "npm test -- login", input: "{}", ts: "" },
+                  { kind: "text", text: "**Cause:** the token is not saved after `refresh()`.", ts: "" },
+                ],
+                offset: 1,
+                reset: false,
+                more: false,
+              };
+        case "ports_alive":
+          return (args.ports as number[]).map(() => true);
+        case "list_sessions":
+          return sessions;
+        case "create_session": {
+          const x = mk(sessions.length + 1, args.cwd, "zsh", "");
+          sessions.push(x);
+          return x;
+        }
+        case "attach_session": {
+          const id = args.id as number;
+          channels.set(id, args.onData);
+          setTimeout(() => {
+            send(id, `\x1b[2mLast login: today\x1b[0m`);
+            if (id === 1)
+              send(
+                id,
+                "\r\n\x1b[32m➜\x1b[0m \x1b[36macme-web\x1b[0m npm test\r\n\r\n" +
+                  " \x1b[32m✓\x1b[0m src/auth.test.ts \x1b[2m(4 tests)\x1b[0m\r\n" +
+                  " \x1b[32m✓\x1b[0m src/util/format.test.ts \x1b[2m(2 tests)\x1b[0m\r\n" +
+                  " \x1b[31m✗\x1b[0m src/main.test.ts \x1b[2m(1 failed)\x1b[0m\r\n\r\n" +
+                  "   \x1b[31mAssertionError\x1b[0m: expected 401 to be 200\r\n" +
+                  "    ❯ src/main.test.ts:7:24\r\n\r\n" +
+                  " Tests  \x1b[31m1 failed\x1b[0m | \x1b[32m6 passed\x1b[0m (7)",
+              );
+            if (id === 3)
+              send(
+                id,
+                "\r\n> vite\r\n\r\n  \x1b[32mVITE v8.4.2\x1b[0m  ready in 312 ms\r\n  ➜  Local: http://localhost:5173/",
+              );
+            if (id === 2)
+              send(
+                id,
+                "\r\n\x1b[38;5;209m✻\x1b[0m Welcome to \x1b[1mClaude Code\x1b[0m\r\n\r\n" +
+                  "\x1b[2m>\x1b[0m Expired sessions log users out.\r\n  Fix the login redirect.\r\n\r\n" +
+                  "\x1b[38;5;209m●\x1b[0m Starting 2 subagents for this.\r\n\r\n" +
+                  "\x1b[38;5;209m●\x1b[0m \x1b[1mBash\x1b[0m(npm test -- auth)\r\n" +
+                  "  ⎿  \x1b[2mRunning…\x1b[0m\r\n\r\n" +
+                  "\x1b[38;5;209m✢\x1b[0m \x1b[38;5;209mFixing login…\x1b[0m \x1b[2m(2/5 tasks)\x1b[0m",
+              );
+            if (id === 4)
+              send(
+                id,
+                "\r\n\x1b[1m>_ Codex\x1b[0m \x1b[2m(research preview)\x1b[0m\r\n\r\n" +
+                  "\x1b[36muser\x1b[0m\r\nAdd address validation to the checkout form.\r\n\r\n" +
+                  "\x1b[35mcodex\x1b[0m\r\nUpdating src/checkout/AddressForm.tsx …" +
+                  `\x1b]7501;state=working:app=codex:title=${btoa("Checkout form")}\x07`,
+              );
+            if (id !== 2 && id !== 4) prompt(id);
+          }, 50);
+          return null;
+        }
+        case "write_session": {
+          const d = args.data as string;
+          if (d === "\r") {
+            send(args.id, "\r\n(Demo – not a real terminal)");
+            prompt(args.id);
+          } else if (d === "\x7f") send(args.id, "\b \b");
+          else send(args.id, d);
+          return null;
+        }
+        case "kill_session": {
+          const i = sessions.findIndex((s) => s.id === args.id);
+          if (i >= 0) sessions.splice(i, 1);
+          return null;
+        }
+        case "set_session_meta": {
+          const s = sessions.find((x) => x.id === args.id)!;
+          s.meta = args.meta;
+          return s;
+        }
+        case "reorder_projects":
+          return null;
+        case "set_worktree_order":
+          (project as { worktreeOrder?: string[] }).worktreeOrder = args.paths;
+          return project;
+        case "set_project_commands":
+          (project as { commands?: unknown[] }).commands = args.commands;
+          return project;
+        case "set_review_scope":
+          project.review = args.scope;
+          return project;
+        case "review_state":
+          return (args.rels as string[]).map((rel) => ({ rel, reviewed: reviewed.has(rel) }));
+        case "mark_reviewed":
+          for (const r of args.rels as string[]) {
+            if (args.reviewed) reviewed.add(r);
+            else reviewed.delete(r);
+          }
+          return null;
+        case "worktree_defaults":
+          return { base: "main", hasCommits: true, folder: "/Users/dev/projects/acme-web.worktrees" };
+        case "list_dir":
+          return listDir(args.path);
+        case "read_file": {
+          const root = args.path.startsWith(WT2) ? WT2 : ROOT;
+          const rel = args.path.slice(root.length + 1);
+          return { path: args.path, content: files[rel] ?? "", binary: false, tooLarge: false, size: 100, mtime: 1 };
+        }
+        case "file_mtime":
+          return 1;
+        case "write_file":
+          return 1;
+        case "file_status":
+          return args.path === ROOT ? Object.fromEntries(changes.map((c) => [`${ROOT}/${c.rel}`, c.code])) : {};
+        case "all_files":
+          return Object.keys(files);
+        case "git_changes":
+          return { changes: args.path === ROOT ? changes : [], mergeBase: null };
+        case "session_snapshot":
+          return { tree: "4b825dc642cb6eb9a060e54bf8d69288fbee4904", at: Date.now() };
+        case "changes_since":
+          return { changes: args.path === ROOT ? changes.slice(0, 2) : [], mergeBase: args.tree };
+        case "merged_worktrees":
+          return { base: "main", candidates: [{ path: WT2, branch: "feature/checkout" }] };
+        case "delete_branch":
+          return null;
+        case "git_show": {
+          if (args.rev === ":1") return authFile("  return res.json();");
+          if (args.rev === ":2")
+            return authFile("  if (!res.ok) throw new Error(`Login failed: ${res.status}`);\n  return res.json();");
+          if (args.rev === ":3")
+            return authFile(
+              '  if (!res.ok) return { ok: false, token: "", ttl: 0 };\n  const data = await res.json();\n  return { ok: true, token: data.token, ttl: data.ttl ?? 900 };',
+            );
+          return head[args.rel] ?? files[args.rel] ?? null;
+        }
+        case "list_branches":
+          return [
+            { name: "main", localName: "main", remote: false },
+            { name: "feature/checkout", localName: "feature/checkout", remote: false },
+            { name: "origin/release", localName: "release", remote: true },
+          ];
+        case "suggest_worktree_path":
+          return `/Users/dev/projects/acme-web.worktrees/${String(args.branch).replace(/\//g, "-")}`;
+        case "plugin:dialog|ask":
+        case "plugin:dialog|confirm":
+          return true;
+        case "plugin:opener|open_url":
+          window.open(String(args.url), "_blank");
+          return null;
+        case "plugin:notification|is_permission_granted":
+          return false;
+        case "plugin:notification|request_permission":
+          return "denied";
+        default:
+          return null;
+      }
+    },
+    { shouldMockEvents: true },
+  );
+}
