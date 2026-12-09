@@ -1,0 +1,92 @@
+# Changelog
+
+All notable changes to this project are documented here. The format follows
+[Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project uses
+[Semantic Versioning](https://semver.org/).
+
+## [0.1.0] - Unreleased
+
+First public release.
+
+### Added
+
+- Resizable project sidebar: drag its right edge (180–640 px), double-click to reset; the width is
+  kept across restarts.
+- `harbor-daemon`: background service that owns the terminals (PTYs) with a 4 MiB scrollback each,
+  so sessions survive quitting the app; `status` and `stop` commands (`stop` waits until the daemon
+  has exited).
+- App (Tauri 2): projects, git worktrees (create, remove, status) and terminals in tabs or a grid;
+  activity, attention and exit markers, notifications and Dock badge; reopening terminals after
+  a reboot.
+- File tree, Monaco editor, quick open, full-text search (`git grep`), file links in terminal
+  output, search in the terminal.
+- Changes against HEAD or another branch, diff view, merge view for conflicts, stage, unstage,
+  discard, commit.
+- Review: per-project scope from combinable templates (.NET, Angular, Node, Rust, Python, CI) and
+  own patterns (include or exclude), review list and markers in the file tree,
+  reviews bound to file content, warning before committing unreviewed files.
+- Command palette, keyboard shortcuts, guard against quitting with unsaved files.
+- Browser tabs as native webviews: every page loads and back and forward work across sites;
+  browser tabs get no access to the app's commands.
+- Claude Code subagents: under a terminal running Claude Code, the sidebar lists the session's
+  subagents (description, type, status, elapsed time; folded into "N subagents" when there are
+  many, finished ones fade and hide after 10 minutes). A click opens a read-only, live transcript
+  in a tab of the worktree: task, assistant text, compact tool calls with expandable input and
+  result, the final report highlighted. Read locally from Claude Code's own transcripts under
+  `~/.claude/projects/`; the working status also says how many subagents are running.
+- Codex CLI status: terminals running Codex show working, waiting for approval or an answer, and
+  finished turns, with the same notification, attention marker and ⌘J stop as Claude Code. No
+  setup and no change to `~/.codex`: Codex reports its state to the terminal (OSC 7501), which
+  ShellHarbor parses; other programs using that protocol show up too. The sidebar tags each status
+  with its agent ("Claude", "Codex").
+- Saved commands per project: name and shell command, edited via ▶ next to the project or the
+  command palette, stored in `projects.json` (not in the repository). The palette (⌘⇧P) runs one
+  in a new terminal tab of the selected worktree, named after the command.
+- Jump to the next waiting session (⌘J, Ctrl+Shift+J on Linux/Windows, and in the command
+  palette): cycles through the terminals of all projects and worktrees whose Claude Code or Codex
+  session waits for you, oldest first, then those that finished unseen; a short notice if none
+  does.
+- Dev-server detection: a local URL a terminal prints (`http://localhost:5173`, `127.0.0.1`,
+  `0.0.0.0`, `[::1]`; Vite, Next, `ng serve`, ASP.NET, Django, Flask …) shows as a chip in the
+  terminal's sidebar row while the port answers; a click opens it in a browser tab of the worktree.
+  The worktree tooltip and the command palette list running servers with their worktree. Entries
+  disappear when the server stops or the terminal exits.
+- "What did this session change?" (terminal tab or sidebar context menu, command palette, and a
+  banner when a Claude session finishes): the Changes panel shows exactly the files changed since
+  the terminal was opened, or since the latest agent run in it started, committed ones included,
+  each with a diff against its content at that moment. Works for any program; the start state is
+  a snapshot of the working tree written as a git tree object (the user's index stays untouched).
+- "Clean up merged worktrees" (project context menu, command palette): lists linked worktrees
+  without local changes whose branch is merged into the default branch, removes the chosen ones
+  without force and, only if ticked, deletes their branches with `git branch -d`. Branches that
+  were never committed on and squash or rebase merges are left out.
+- Terminal links for directories and extensionless files (anything with a slash, e.g. `src/lib`,
+  `./build/`): ⌘-click opens a directory in the file manager. File and directory links that wrap
+  onto the next row are recognised as a whole.
+- Linux support (x86_64, WebKitGTK 4.1): AppImage and Debian package in the releases, Linux in
+  CI. State lives in `$XDG_STATE_HOME/shellharbor` (default `~/.local/state/shellharbor`), git is
+  taken from `PATH`, `LANG` from the environment. Shortcuts use Ctrl+Shift instead of ⌘
+  (Ctrl+Shift+Alt for ⌘⇧), terminal copy/paste Ctrl+Shift+C/V, links open with Ctrl + click; the
+  app shows shortcuts in the platform's form. No menu bar and no Dock badge on Linux.
+- Windows support (x86_64, WebView2): NSIS installer (per user) and MSI in the releases, Windows
+  in CI. The daemon listens on a named pipe only your account can open, runs detached without a
+  console window and keeps terminals in ConPTY; terminals start PowerShell 7 if installed, else
+  Windows PowerShell. State lives in `%LOCALAPPDATA%\ShellHarbor`, SessionPulse status in
+  `%USERPROFILE%\.sessionpulse`. Builds are unsigned (SmartScreen warns on first start).
+- `HARBOR_SHELL` selects the program for new terminals on every platform, e.g. `wsl.exe` or
+  `cmd.exe` on Windows.
+- Claude Code status per terminal (working, waiting, finished, task progress, title), read from
+  the status files of the SessionPulse Claude plugin; notifications when a session waits or finishes.
+- "Close Project" in the command palette.
+- English user interface: German or English, chosen from the macOS system language (German if the
+  first preferred language is German). Error messages of the daemon and the app backend are now English.
+- Terminal file links resolve relative to the shell's current directory after `cd` (OSC 7),
+  falling back to the worktree. zsh reports it via a minimal shell integration (`ZDOTDIR`
+  wrapper that loads your own startup files); other shells can emit OSC 7 themselves.
+- Sidebar order by drag and drop (or ⌥↑/⌥↓ on a focused row): projects, worktrees within a project
+  and terminals within a worktree. Worktree order is saved with the project, terminal order in the
+  session meta of the daemon; new items go to the end.
+- Several windows: "New Window" (⌘⇧N, Window menu, command palette) opens another window with its
+  own sidebar and selected worktree, e.g. for an ultrawide screen. The layout of a worktree is the
+  same in all windows. A terminal or browser tab is shown in one window at a time; another window
+  showing the same worktree offers "Show here". Windows and their selection come back after a restart.

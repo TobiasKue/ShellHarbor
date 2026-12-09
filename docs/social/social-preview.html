@@ -1,0 +1,48 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><style>
+  * { box-sizing: border-box; margin: 0; }
+  body { width: 1280px; height: 640px; overflow: hidden; font-family: -apple-system, "SF Pro Text", "Inter", sans-serif;
+    background: radial-gradient(circle at 75% 40%, #1b2840 0%, #131a2b 55%, #10162a 100%); color: #fff; position: relative; }
+  .left { position: absolute; left: 80px; top: 120px; width: 560px; }
+  .left img { width: 150px; height: 150px; margin-left: -10px; }
+  h1 { font-size: 76px; font-weight: 700; letter-spacing: -1.5px; margin-top: 30px; }
+  .sub { font-size: 31px; line-height: 1.36; color: #c9d4e5; margin-top: 18px; }
+  .foot { position: absolute; left: 80px; bottom: 64px; font-size: 21px; color: #8a97ab; }
+  .panel { position: absolute; right: 70px; top: 70px; width: 500px; height: 500px; display: flex; flex-direction: column; justify-content: center; border-radius: 30px; background: #232b38;
+    padding: 26px 22px; font-size: 21px; }
+  .head { font-size: 14px; letter-spacing: .12em; color: #8a97ab; font-weight: 600; margin: 0 8px 14px; }
+  .row { display: flex; align-items: center; gap: 12px; height: 44px; padding: 0 12px; border-radius: 10px; white-space: nowrap; }
+  .proj { font-weight: 600; }
+  .wt { color: #e6edf7; }
+  .wt.sel { background: #2f3a4b; }
+  .t { padding-left: 42px; color: #cdd6e3; }
+  .lbl { flex: 1; overflow: hidden; text-overflow: ellipsis; }
+  .dot { width: 11px; height: 11px; border-radius: 50%; flex: none; }
+  .blue { background: #3b82f6; } .yellow { background: #facc15; } .green { background: #22c55e; } .grey { background: #556274; }
+  .st { font-size: 16px; font-weight: 600; flex: none; }
+  .st.blue, .st.yellow, .st.green { background: none; }
+  .st.blue { color: #60a5fa; } .st.yellow { color: #facc15; } .st.green { color: #4ade80; }
+  .pill { font-size: 15px; font-weight: 600; padding: 3px 10px; border-radius: 9px; flex: none; }
+  .pill.yellow { color: #1b1b1b; }
+  .badge { font-size: 15px; color: #f5a524; flex: none; }
+  .ic { color: #8a97ab; width: 18px; text-align: center; flex: none; }
+</style></head><body>
+  <div class="left">
+    <img src="icon.svg" alt="">
+    <h1>ShellHarbor</h1>
+    <div class="sub">Projects, git worktrees and terminals in one window, with the live status of Claude Code and Codex sessions</div>
+  </div>
+  <div class="foot">macOS · Linux · Windows · github.com/TobiasKue/ShellHarbor</div>
+  <div class="panel">
+    <div class="head">PROJECTS</div>
+    <div class="row proj"><span class="ic">▾</span><span class="lbl">shop-app</span></div>
+    <div class="row wt sel"><span class="ic" style="color:#60a5fa">◆</span><span class="lbl">main</span><span class="badge">●3 ↑2</span></div>
+    <div class="row t"><span class="dot blue"></span><span class="lbl">Fix the login page</span><span class="st blue">working · Bash 2/5</span></div>
+    <div class="row t"><span class="dot grey"></span><span class="lbl">Dev server</span><span class="st" style="color:#8a97ab">npm</span></div>
+    <div class="row wt"><span class="ic">◇</span><span class="lbl">feature/api-docs</span><span class="badge">●1</span></div>
+    <div class="row t"><span class="dot yellow"></span><span class="lbl">Update the API docs</span><span class="st yellow">waiting for approval</span></div>
+    <div class="row wt"><span class="ic">◇</span><span class="lbl">refactor/auth</span></div>
+    <div class="row t"><span class="dot green"></span><span class="lbl">Refactor auth module</span><span class="st green">done</span></div>
+    <div class="row t"><span class="dot blue"></span><span class="lbl">Add dark mode</span><span class="st blue">working · Edit</span></div>
+  </div>
+</body></html>

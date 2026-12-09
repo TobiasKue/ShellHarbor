@@ -1,0 +1,138 @@
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    uses: ./.github/workflows/ci.yml
+
+  release:
+    needs: checks
+    runs-on: macos-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Rust toolchain
+        run: rustup toolchain install stable --profile minimal && rustup default stable
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: app/package-lock.json
+
+      - name: Check version
+        run: |
+          tag="${GITHUB_REF_NAME#v}"
+          app=$(node -p "require('./app/src-tauri/tauri.conf.json').version")
+          [ "$tag" = "$app" ] || { echo "Tag $tag does not match tauri.conf.json version $app"; exit 1; }
+
+      - name: Build app
+        run: |
+          (cd app && npm ci)
+          ./scripts/build-app.sh
+
+      - name: Package
+        run: |
+          cd target/release/bundle/macos
+          ditto -c -k --keepParent ShellHarbor.app "$GITHUB_WORKSPACE/ShellHarbor-${GITHUB_REF_NAME#v}-macos-arm64.zip"
+
+      # build-app.sh generated the notices that the bundles ship; attach them once, from this job.
+      - uses: softprops/action-gh-release@88b783939ccdbabad21b9a37510aed7fad5f2e60 # v3.0.5
+        with:
+          files: |
+            ShellHarbor-*-macos-arm64.zip
+            THIRD_PARTY_NOTICES.md
+          draft: true
+          generate_release_notes: true
+
+  release-linux:
+    # After the macOS job, so both upload to the one draft release it created.
+    needs: [checks, release]
+    # Oldest supported runner: the AppImage then runs on older glibc versions too.
+    runs-on: ubuntu-22.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Linux build dependencies
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libgtk-3-dev libayatana-appindicator3-dev \
+            librsvg2-dev patchelf libdbus-1-dev
+
+      - name: Rust toolchain
+        run: rustup toolchain install stable --profile minimal && rustup default stable
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: app/package-lock.json
+
+      - name: Build AppImage and deb
+        run: |
+          (cd app && npm ci)
+          ./scripts/build-app.sh
+
+      - name: Package
+        run: |
+          v="${GITHUB_REF_NAME#v}"
+          cp target/release/bundle/appimage/*.AppImage "ShellHarbor-$v-linux-x86_64.AppImage"
+          cp target/release/bundle/deb/*.deb "shellharbor_${v}_amd64.deb"
+
+      - uses: softprops/action-gh-release@88b783939ccdbabad21b9a37510aed7fad5f2e60 # v3.0.5
+        with:
+          files: |
+            ShellHarbor-*-linux-x86_64.AppImage
+            shellharbor_*_amd64.deb
+          draft: true
+
+  release-windows:
+    # After the macOS job, so all upload to the one draft release it created.
+    needs: [checks, release]
+    runs-on: windows-latest
+    permissions:
+      contents: write
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Rust toolchain
+        run: rustup toolchain install stable --profile minimal && rustup default stable
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: app/package-lock.json
+
+      # Unsigned: Windows SmartScreen warns on first start (see README).
+      - name: Build NSIS installer and MSI
+        run: |
+          (cd app && npm ci)
+          ./scripts/build-app.sh
+
+      - name: Package
+        run: |
+          v="${GITHUB_REF_NAME#v}"
+          cp target/release/bundle/nsis/*-setup.exe "ShellHarbor-$v-windows-x64-setup.exe"
+          cp target/release/bundle/msi/*.msi "ShellHarbor-$v-windows-x64.msi"
+
+      - uses: softprops/action-gh-release@88b783939ccdbabad21b9a37510aed7fad5f2e60 # v3.0.5
+        with:
+          files: |
+            ShellHarbor-*-windows-x64-setup.exe
+            ShellHarbor-*-windows-x64.msi
+          draft: true

@@ -1,0 +1,280 @@
+import { Channel, invoke } from "@tauri-apps/api/core";
+import type { SnapshotMeta } from "./lib/since";
+
+export interface SessionMeta extends SnapshotMeta {
+  projectId?: string;
+  worktreePath?: string;
+  title?: string;
+  /** Position among the worktree's terminals (sidebar drag and drop); unset = by creation time, after ranked ones. */
+  order?: number;
+}
+
+export interface SessionInfo {
+  id: number;
+  cwd: string;
+  pid: number | null;
+  created_at: number;
+  cols: number;
+  rows: number;
+  alive: boolean;
+  exit_code: number | null;
+  foreground: string | null;
+  meta: SessionMeta;
+}
+
+/**
+ * A coding agent in one of our terminals: Claude Code (SessionPulse status files, read in Rust)
+ * or Codex CLI and other programs reporting OSC 7501 (parsed from the terminal stream).
+ */
+export interface AgentStatus {
+  /** `claude`, `codex`, or the `app` of another program reporting OSC 7501. */
+  agent: "claude" | "codex" | (string & {});
+  /** Claude: shell pid of the terminal; 0 for statuses parsed from the terminal stream. */
+  shellPid: number;
+  sessionId: string;
+  title: string;
+  state: "idle" | "working" | "waiting" | "done" | "ended";
+  /** `waiting`: permission, question, plan, input, auth; `done`: done, error, limit. */
+  detail: string;
+  tool: string | null;
+  /** Unix seconds of the last activity (state change for OSC 7501). */
+  activity: number;
+  turnStarted: number;
+  tasksDone: number;
+  tasksTotal: number;
+  agents: number;
+}
+
+/** A subagent of a Claude Code session (`src-tauri/src/subagents.rs`). */
+export interface SubagentInfo {
+  agentId: string;
+  description: string;
+  agentType: string;
+  /** Unix milliseconds. */
+  started: number;
+  lastActivity: number;
+  /** `done`: Claude Code marked it finished; `stale`: quiet for a long time without that mark. */
+  status: "running" | "done" | "stale";
+}
+
+/** One entry of a subagent transcript. */
+export type TranscriptEntry =
+  | { kind: "prompt" | "text"; text: string; ts: string }
+  | { kind: "tool"; id: string; name: string; arg: string; input: string; ts: string }
+  | { kind: "result"; id: string; text: string; error: boolean; truncated: boolean; ts: string };
+
+export interface TranscriptChunk {
+  entries: TranscriptEntry[];
+  offset: number;
+  reset: boolean;
+  more: boolean;
+}
+
+export interface WorktreeDefaults {
+  base: string | null;
+  hasCommits: boolean;
+  folder: string;
+}
+
+export interface ReviewScope {
+  /** `include`: only matching files need review; `exclude`: everything except them. No patterns = everything. */
+  mode: "include" | "exclude";
+  /** Template ids, see `lib/review.ts`. */
+  templates: string[];
+  /** Own patterns, e.g. `src/util/` or `*.csproj`. */
+  patterns: string[];
+}
+
+export interface Project {
+  id: string;
+  name: string;
+  path: string;
+  review: ReviewScope;
+  /** Sidebar order of the worktree paths; unknown worktrees go to the end. */
+  worktreeOrder?: string[];
+  /** Saved commands, run from the command palette in a new terminal. */
+  commands?: SavedCommand[];
+}
+
+export interface SavedCommand {
+  name: string;
+  command: string;
+}
+
+export interface Worktree {
+  path: string;
+  head: string | null;
+  branch: string | null;
+  isMain: boolean;
+  bare: boolean;
+  locked: boolean;
+  prunable: boolean;
+  noGit: boolean;
+}
+
+export interface GitStatus {
+  branch: string | null;
+  upstream: string | null;
+  ahead: number;
+  behind: number;
+  changed: number;
+  untracked: number;
+  conflicted: number;
+}
+
+export interface Branch {
+  name: string;
+  localName: string;
+  remote: boolean;
+}
+
+export interface Entry {
+  name: string;
+  path: string;
+  isDir: boolean;
+  isSymlink: boolean;
+  ignored: boolean;
+}
+
+export interface FileContent {
+  path: string;
+  content: string;
+  binary: boolean;
+  tooLarge: boolean;
+  size: number;
+  mtime: number;
+}
+
+export interface Change {
+  rel: string;
+  orig: string | null;
+  code: string;
+  area: "staged" | "unstaged" | "untracked" | "conflict" | "base";
+}
+
+export interface Hit {
+  rel: string;
+  line: number;
+  column: number;
+  text: string;
+}
+
+/** Worktrees the clean-up offers to remove (see `src-tauri/src/cleanup.rs`). */
+export interface Cleanup {
+  base: string | null;
+  candidates: { path: string; branch: string }[];
+}
+
+export type DaemonEvent =
+  | { type: "created" | "updated"; session: SessionInfo }
+  | { type: "exited"; id: number; code: number | null }
+  | { type: "removed"; id: number };
+
+export const api = {
+  claudeStatuses: (shells: number[]) => invoke<AgentStatus[]>("claude_statuses", { shells }),
+  claudeSubagents: (sessionId: string) => invoke<SubagentInfo[]>("claude_subagents", { sessionId }),
+  claudeSubagentRead: (sessionId: string, agentId: string, offset: number) =>
+    invoke<TranscriptChunk>("claude_subagent_read", { sessionId, agentId, offset }),
+  listSessions: () => invoke<SessionInfo[]>("list_sessions"),
+  createSession: (cwd: string, cols: number, rows: number, meta: SessionMeta) =>
+    invoke<SessionInfo>("create_session", { cwd, cols, rows, meta }),
+  attachSession: (id: number, onData: (bytes: Uint8Array) => void) => {
+    const ch = new Channel<ArrayBuffer | number[]>();
+    ch.onmessage = (msg) => onData(msg instanceof ArrayBuffer ? new Uint8Array(msg) : Uint8Array.from(msg));
+    return invoke<void>("attach_session", { id, onData: ch });
+  },
+  detachSession: (id: number) => invoke<void>("detach_session", { id }),
+  writeSession: (id: number, data: string, binary = false) => invoke<void>("write_session", { id, data, binary }),
+  resizeSession: (id: number, cols: number, rows: number) => invoke<void>("resize_session", { id, cols, rows }),
+  killSession: (id: number) => invoke<void>("kill_session", { id }),
+  setSessionMeta: (id: number, meta: SessionMeta) => invoke<SessionInfo>("set_session_meta", { id, meta }),
+
+  listProjects: () => invoke<Project[]>("list_projects"),
+  addProject: (path: string) => invoke<Project>("add_project", { path }),
+  removeProject: (id: string) => invoke<void>("remove_project", { id }),
+  reorderProjects: (ids: string[]) => invoke<void>("reorder_projects", { ids }),
+  setWorktreeOrder: (id: string, paths: string[]) => invoke<Project>("set_worktree_order", { id, paths }),
+  setProjectCommands: (id: string, commands: SavedCommand[]) =>
+    invoke<Project>("set_project_commands", { id, commands }),
+  setReviewScope: (id: string, scope: ReviewScope) => invoke<Project>("set_review_scope", { id, scope }),
+  reviewState: (worktree: string, rels: string[]) =>
+    invoke<{ rel: string; reviewed: boolean }[]>("review_state", { worktree, rels }),
+  markReviewed: (worktree: string, rels: string[], reviewed: boolean) =>
+    invoke<void>("mark_reviewed", { worktree, rels, reviewed }),
+
+  listWorktrees: (path: string) => invoke<Worktree[]>("list_worktrees", { path }),
+  worktreeStatus: (path: string) => invoke<GitStatus>("worktree_status", { path }),
+  listBranches: (path: string) => invoke<Branch[]>("list_branches", { path }),
+  worktreeDefaults: (repo: string) => invoke<WorktreeDefaults>("worktree_defaults", { repo }),
+  suggestWorktreePath: (repo: string, branch: string) => invoke<string>("suggest_worktree_path", { repo, branch }),
+  addWorktree: (repo: string, path: string, branch: string, newBranch: boolean, base: string | null) =>
+    invoke<void>("add_worktree", { repo, path, branch, newBranch, base }),
+  removeWorktree: (repo: string, path: string, force: boolean) =>
+    invoke<void>("remove_worktree", { repo, path, force }),
+
+  listDir: (path: string) => invoke<Entry[]>("list_dir", { path }),
+  readFile: (path: string) => invoke<FileContent>("read_file", { path }),
+  writeFile: (path: string, content: string) => invoke<number>("write_file", { path, content }),
+  fileMtime: (path: string) => invoke<number | null>("file_mtime", { path }),
+  /** Does the file start with the PDF magic bytes `%PDF-`? */
+  isPdf: (path: string) => invoke<boolean>("is_pdf", { path }),
+  /** Opens a directory in the file manager; false if `path` is not a directory. */
+  openDir: (path: string) => invoke<boolean>("open_dir", { path }),
+  /** For each port: does a local server accept connections on it? */
+  portsAlive: (ports: number[]) => invoke<boolean[]>("ports_alive", { ports }),
+  fileStatus: (path: string) => invoke<Record<string, string>>("file_status", { path }),
+  allFiles: (path: string) => invoke<string[]>("all_files", { path }),
+
+  gitChanges: (path: string, base: string | null) =>
+    invoke<{ changes: Change[]; mergeBase: string | null }>("git_changes", { path, base }),
+  gitShow: (path: string, rev: string, rel: string) => invoke<string | null>("git_show", { path, rev, rel }),
+  gitStage: (path: string, rels: string[]) => invoke<void>("git_stage", { path, rels }),
+  gitUnstage: (path: string, rels: string[]) => invoke<void>("git_unstage", { path, rels }),
+  gitDiscard: (path: string, rels: string[]) => invoke<void>("git_discard", { path, rels }),
+  gitCommit: (path: string, message: string) => invoke<string>("git_commit", { path, message }),
+  sessionSnapshot: (path: string) => invoke<{ tree: string; at: number }>("session_snapshot", { path }),
+  changesSince: (path: string, tree: string) =>
+    invoke<{ changes: Change[]; mergeBase: string | null }>("changes_since", { path, tree }),
+  mergedWorktrees: (repo: string) => invoke<Cleanup>("merged_worktrees", { repo }),
+  deleteBranch: (repo: string, branch: string) => invoke<void>("delete_branch", { repo, branch }),
+  search: (path: string, query: string, regex: boolean, caseSensitive: boolean) =>
+    invoke<Hit[]>("search", { path, query, regex, caseSensitive }),
+  quitApp: () => invoke<void>("quit_app"),
+  // Several app windows (see windows.ts, src-tauri/src/windows.rs).
+  openWindow: (label: string | null) => invoke<string>("open_window", { label }),
+  windowState: () =>
+    invoke<{ owners: Record<string, string>; windows: string[]; focused: string | null; dirty: string[] } | null>(
+      "window_state",
+    ),
+  claimTabs: (keys: string[]) => invoke<void>("claim_tabs", { keys }),
+  takeTab: (key: string) => invoke<void>("take_tab", { key }),
+  setDirty: (dirty: boolean) => invoke<void>("set_dirty", { dirty }),
+  // Browser tabs as native child webviews (see Web.tsx, src-tauri/src/browser.rs).
+  webOpen: (id: string, url: string, rect: WebRect) => invoke<void>("web_open", { id, url, rect }),
+  webBounds: (id: string, rect: WebRect) => invoke<void>("web_bounds", { id, rect }),
+  webVisible: (id: string, visible: boolean) => invoke<void>("web_visible", { id, visible }),
+  webNavigate: (id: string, url: string) => invoke<void>("web_navigate", { id, url }),
+  webHistory: (id: string, action: "back" | "forward" | "reload") => invoke<void>("web_history", { id, action }),
+  webClose: (id: string) => invoke<void>("web_close", { id }),
+};
+
+/** Window coordinates in CSS pixels. */
+export interface WebRect {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+  /** The page's viewport height (window.innerHeight), to find where the viewport sits in its view. */
+  pageHeight: number;
+}
+
+/** Event `web-nav`: a browser tab navigated or changed its title. */
+export interface WebNav {
+  id: string;
+  url: string | null;
+  title: string | null;
+}
+
+export function errorText(e: unknown): string {
+  return typeof e === "string" ? e : e instanceof Error ? e.message : JSON.stringify(e);
+}
