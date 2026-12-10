@@ -116,7 +116,14 @@ export function startForgePolling(): () => void {
   window.addEventListener("focus", onFocus);
   let soon = 0;
   const unsub = useStore.subscribe((s, p) => {
-    if (s.status === p.status || !useForge.getState().hosts.length) return;
+    if (!useForge.getState().hosts.length) return;
+    // Worktrees listed after start, a new worktree or an expanded project: poll without
+    // waiting for the next tick.
+    if (s.worktrees !== p.worktrees || s.collapsed !== p.collapsed) {
+      window.clearTimeout(soon);
+      soon = window.setTimeout(() => void tick(), 300);
+    }
+    if (s.status === p.status) return;
     let any = false;
     for (const path of Object.keys(s.status)) {
       if (!pushOrFetchSeen(p.status[path], s.status[path]) || !polledBranch.has(path)) continue;
