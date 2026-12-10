@@ -83,6 +83,7 @@ documents to keep or sync.
 | `projects.json` | Open projects: id, name, path, worktree order |
 | `projects.json.bak-<date>`, `reviews.json.bak-<date>` | Backups from moving settings into the repositories (see below) |
 | `integrations.json` | Configured Gitea hosts (base URLs) and Jira Cloud sites (site URL, account e-mail, account id). Tokens are in the OS credential store, not here |
+| `automation.json` | Ticket automation: app default start prompt and question headings; the runs (project and worktree path, issue key and summary, branch, terminal id, state, ids of comments posted or passed on) |
 
 UI layout (selection, tabs, panel sizes, open files) lives in the web view's `localStorage`.
 
@@ -94,9 +95,10 @@ committed or ignored is the user's choice. Code: `app/src-tauri/src/repo_setting
 
 | File | Where | Content |
 |---|---|---|
-| `project.json` | Main worktree (the project's path) | `{ "version": 1, "review": {mode, templates, patterns}, "commands": [{name, command}], "automation": null }`; `automation` is reserved and kept as it is |
+| `project.json` | Main worktree (the project's path) | `{ "version": 1, "review": {mode, templates, patterns}, "commands": [{name, command}], "automation": null \| {recipe} }`; `automation` is the ticket automation's recipe (see below) |
 | `reviews.json` | Every worktree | `{ "version": 1, "files": { "<relative path>": "<fingerprint>" } }` |
 | `ticket-<KEY>.md` | A worktree created from a Jira ticket | The ticket's summary, details and description |
+| `questions-<KEY>.md` | A worktree of an automation run | Written by the agent when it has questions (path set by the recipe) |
 
 Rules: pretty-printed JSON with a fixed key order (sorted file keys) and a trailing newline, written
 atomically and only when the user changes something; no absolute paths, user names or tokens.
@@ -165,4 +167,5 @@ app is focused; a bell cleared in one window is cleared in all.
 | Clean-up via pull requests | A clean worktree whose branch is not merged for git also counts when its pull request (the one the sidebar shows) is merged and the local tip is that PR's head or an ancestor; its branch is deleted with `-D` only while it still points to the checked commit | Catches squash and rebase merges without losing later local commits |
 | Gitea state | Pull request of the branch from the 50 most recently updated pulls (open first, same repository only); review state from each reviewer's latest non-dismissed approval or change request; combined status of the PR head, else of the branch's upstream commit. The UI polls (`app/src/integrations.ts`) every 60 s for expanded projects, on focus and after a push or fetch seen in the git status, doubling the interval per error up to 15 min; Rust caches answers for 20 s so several windows share them | Gentle on the server, no webhooks or listening sockets needed |
 | Jira Cloud | `integrations/jira.rs`: REST API v3 with Basic auth (e-mail + API token), only `https://<name>.atlassian.net`. The issue key comes from the branch name (`feature/ABC-123-x`, `claude/abc-123` → `ABC-123`) and counts only if its project exists on the site (project keys cached 10 min); branch names without a key-like part cause no request. Chip polled like the Gitea state (`app/src/jira.ts`). Writes (transitions, comments) only on explicit action or a caller's request; ADF ↔ Markdown in `jira_adf.rs`. *New worktree from ticket* writes `.shellharbor/ticket-<KEY>.md` into the new worktree, without any ignore entry | No false chips from branch names like `release-2024-01`; the user decides what is committed |
+| Ticket automation | Recipe `automation` in `project.json` (`integrations/automation.rs`: parsing, defaults, prompt, label rule, comment format; `automation_run.rs`: commands and run state in `automation.json`). The web view drives it (`app/src/automation.ts`): every window reads the overview every 5 s (no network); the leading window polls each enabled recipe's JQL every 2 min (`POST /search/jql`, 50 tickets) and checks who added the label in the changelog (cached 10 min, again right before a start), checks runs every 15 s (questions file fingerprint; comments of a ticket waiting for answers at most once a minute) and finishes a run when the agent was seen working and stayed idle for 20 s (agent status, or terminal output without one) with commits ahead of the base (`git log base..HEAD`). Answers are pasted into the terminal and sent with Enter, prefixed as ticket input. The worktree command runs in the main worktree through the login shell (5 min limit) and only gets `{key}` `{branch}` `{slug}` `{base}`, never ticket text; the prompt is passed as one single-quoted argument without control characters | Ticket text and comments are untrusted input: they never choose hosts, commands or paths; the run never pushes, the pull request stays a click |
 | Shortcuts | ⌘ on macOS, Ctrl+Shift on Linux/Windows (⌘⇧ → Ctrl+Shift+Alt); one helper `app/src/lib/keys.ts`; texts are written with ⌘ and converted at runtime | Ctrl alone belongs to the shell |
