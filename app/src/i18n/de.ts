@@ -227,6 +227,8 @@ export const de = {
   "review.templateCount": { one: "1 Vorlage", other: "{count} Vorlagen" },
   "review.patternCount": { one: "1 Muster", other: "{count} Muster" },
   "tabs.previewHint": "Vorschau: wird durch die nächste ersetzt. Doppelklick behält den Tab.",
+  "sub.inWorktree": "Arbeitet im Worktree {path}",
+  "sub.from": "von {name}",
   "review.templates": "Vorlagen",
   "review.detected": "erkannt",
   "review.adoptDetected": "Erkannte übernehmen ({list})",

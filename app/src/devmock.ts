@@ -379,6 +379,15 @@ export function installDevMock() {
                   lastActivity: Date.now() - 120_000,
                   status: "done",
                 },
+                {
+                  agentId: "a3",
+                  description: "Order history API",
+                  agentType: "general-purpose",
+                  started: Date.now() - 200_000,
+                  lastActivity: Date.now() - 4_000,
+                  status: "running",
+                  worktreePath: WT4,
+                },
               ]
             : [];
         case "claude_subagent_read":

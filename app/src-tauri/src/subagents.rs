@@ -41,6 +41,10 @@ pub struct SubagentInfo {
     pub last_activity: u64,
     /// `running`, `done` or `stale`.
     pub status: &'static str,
+    /// The worktree a subagent started with its own worktree works in (`worktreePath` in the
+    /// meta file); `None` when it works in its parent's directory.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub worktree_path: Option<String>,
 }
 
 #[derive(Serialize, Debug, Clone, PartialEq)]
@@ -204,6 +208,7 @@ fn list_in(dir: &Path, now_ms: u64) -> Vec<SubagentInfo> {
             started,
             last_activity: last,
             status: status_of(&meta, last, now_ms),
+            worktree_path: Some(text("worktreePath")).filter(|p| !p.is_empty()),
         });
     }
     out.sort_by(|a, b| a.started.cmp(&b.started).then_with(|| a.agent_id.cmp(&b.agent_id)));
@@ -496,7 +501,11 @@ mod tests {
         )
         .unwrap();
         std::fs::write(d.join("agent-b2.jsonl"), format!("{PROMPT}\n")).unwrap();
-        std::fs::write(d.join("agent-b2.meta.json"), r#"{"description":"Write tests"}"#).unwrap();
+        std::fs::write(
+            d.join("agent-b2.meta.json"),
+            r#"{"description":"Write tests","worktreePath":"/r/.claude/worktrees/agent-b2"}"#,
+        )
+        .unwrap();
         std::fs::write(d.join("other.txt"), "").unwrap();
         let now = ms(SystemTime::now());
         let list = list_in(d, now);
@@ -507,6 +516,8 @@ mod tests {
             ("Find bug", "Explore", "done")
         );
         let b = list.iter().find(|x| x.agent_id == "b2").unwrap();
+        assert_eq!(b.worktree_path.as_deref(), Some("/r/.claude/worktrees/agent-b2"));
+        assert_eq!(a.worktree_path, None);
         assert_eq!(b.status, "running");
         assert!(b.started > 0 && b.last_activity > 0);
         // Quiet for longer than STALE_S without the flag: stale.

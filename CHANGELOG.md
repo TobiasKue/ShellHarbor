@@ -8,6 +8,8 @@ All notable changes to this project are documented here. The format follows
 
 ### Added
 
+- Subagents started with their own worktree show it: under their session with `⎇ <branch>`, and
+  while they run also under that worktree ("from <session>"), so it does not look idle.
 - Preview tab, as in VS Code or Rider: a file or diff opened with a single click (file tree,
   changes, review, search, *Reviewed → Next*) shows in an italic tab that the next one replaces.
   A double click on the tab or the entry, or an edit, keeps it open.

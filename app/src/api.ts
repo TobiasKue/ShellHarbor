@@ -55,6 +55,8 @@ export interface SubagentInfo {
   lastActivity: number;
   /** `done`: Claude Code marked it finished; `stale`: quiet for a long time without that mark. */
   status: "running" | "done" | "stale";
+  /** Worktree of a subagent started with its own worktree. */
+  worktreePath?: string;
 }
 
 /** One entry of a subagent transcript. */

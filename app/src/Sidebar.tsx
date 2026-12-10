@@ -11,6 +11,8 @@ import {
   ORPHAN,
   activateSession,
   closeSession,
+  findWorktree,
+  groupOf,
   newSession,
   orphanSessions,
   refreshWorktrees,
@@ -271,7 +273,13 @@ function SubagentRows({ termId, root, sessionId }: { termId: number; root: strin
           >
             <span className={`dot dot-${subDot(a)}`} />
             <span className="row-label">{a.description || a.agentId}</span>
-            {a.agentType && <span className="sub-type">{a.agentType}</span>}
+            {a.worktreePath && a.worktreePath !== root ? (
+              <span className="sub-type" title={t("sub.inWorktree", { path: a.worktreePath })}>
+                ⎇ {worktreeName(a.worktreePath)}
+              </span>
+            ) : (
+              a.agentType && <span className="sub-type">{a.agentType}</span>
+            )}
             <span className="sub-meta">{formatElapsed(elapsedMs(a, now))}</span>
           </div>
         ))}
@@ -280,6 +288,70 @@ function SubagentRows({ termId, root, sessionId }: { termId: number; root: strin
           <span className="row-label">{showOld ? t("sub.hideOld") : t("sub.showOld", { count: old })}</span>
         </div>
       )}
+    </>
+  );
+}
+
+/** Branch (or folder name) of a worktree path, for subagent rows. */
+function worktreeName(path: string): string {
+  return findWorktree(path)?.wt.branch ?? path.split("/").pop() ?? path;
+}
+
+/**
+ * Running subagents of a Claude session elsewhere that work in this worktree (started with
+ * their own worktree): shown here too, so a worktree without a terminal does not look idle.
+ * A click opens the subagent in its parent's worktree, where its transcript belongs.
+ */
+function GuestSubagents({ path }: { path: string }) {
+  // Stable element references for the selector: the subagent objects from the store, and their
+  // session ids alongside.
+  const agents = useSubagents(
+    useShallow((s) =>
+      Object.values(s.bySession).flatMap((list) => list.filter((a) => a.worktreePath === path && !isFinished(a))),
+    ),
+  );
+  const sids = useSubagents(
+    useShallow((s) =>
+      Object.entries(s.bySession).flatMap(([sid, list]) =>
+        list.filter((a) => a.worktreePath === path && !isFinished(a)).map(() => sid),
+      ),
+    ),
+  );
+  const guests = agents.map((a, i) => ({ sid: sids[i], a }));
+  // Parent terminal per guest as "root\u0000label" (primitives keep the selector stable).
+  const parentKeys = useStore(
+    useShallow((s) =>
+      guests.map(({ sid }) => {
+        const x = Object.values(s.sessions).find((y) => s.agents[y.id]?.sessionId === sid);
+        return x ? `${groupOf(x, s)}\u0000${sessionLabel(x, s)}` : "";
+      }),
+    ),
+  );
+  const parents = parentKeys.map((k) => (k ? { root: k.split("\u0000")[0], label: k.split("\u0000")[1] } : null));
+  const now = useNow(5000);
+  if (!guests.length) return null;
+  return (
+    <>
+      {guests.map(({ sid, a }, i) => {
+        const parent = parents[i];
+        return (
+          <div
+            key={a.agentId}
+            className="row sub-row sub-guest"
+            title={`${t("sub.open", { name: a.description })}\n${a.agentType} · ${subStatusText(a)}`}
+            onClick={() => {
+              if (!parent) return;
+              if (useStore.getState().selectedWorktree !== parent.root) selectWorktree(parent.root);
+              openSubagent(parent.root, sid, a.agentId, a.description);
+            }}
+          >
+            <span className={`dot dot-${subDot(a)}`} />
+            <span className="row-label">{a.description || a.agentId}</span>
+            {parent && <span className="sub-type">{t("sub.from", { name: parent.label })}</span>}
+            <span className="sub-meta">{formatElapsed(elapsedMs(a, now))}</span>
+          </div>
+        );
+      })}
     </>
   );
 }
@@ -415,6 +487,7 @@ function WorktreeRow({ p, wt }: { p: Project; wt: Worktree }) {
       {sessions.map((x) => (
         <SessionRow key={x.id} x={x} group={wt.path} active={x.id === activeId} />
       ))}
+      <GuestSubagents path={wt.path} />
     </div>
   );
 }

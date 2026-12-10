@@ -222,6 +222,8 @@ export const en: Messages = {
   "review.templateCount": { one: "1 template", other: "{count} templates" },
   "review.patternCount": { one: "1 pattern", other: "{count} patterns" },
   "tabs.previewHint": "Preview: replaced by the next one. Double-click keeps the tab.",
+  "sub.inWorktree": "Works in the worktree {path}",
+  "sub.from": "from {name}",
   "review.templates": "Templates",
   "review.detected": "detected",
   "review.adoptDetected": "Add detected ({list})",
