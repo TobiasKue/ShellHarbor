@@ -1,5 +1,5 @@
-//! Gitea API v1, read only: the pull request of a branch, its reviews and the combined commit
-//! status. Requests go only to configured hosts (see `mod.rs`).
+//! Gitea API v1, reading: the pull request of a branch, its reviews and the combined commit
+//! status (writing pull requests: `pulls.rs`). Requests go only to configured hosts (see `mod.rs`).
 
 use super::remote::RepoRef;
 use reqwest::{Client, StatusCode, Url};
@@ -15,35 +15,35 @@ pub struct ApiUser {
     pub login: String,
 }
 
-#[derive(Deserialize, Debug)]
+#[derive(Deserialize, Debug, Clone)]
 struct ApiRepo {
     #[serde(default)]
     full_name: String,
 }
 
-#[derive(Deserialize, Debug)]
-struct ApiBranch {
+#[derive(Deserialize, Debug, Clone)]
+pub(super) struct ApiBranch {
     #[serde(rename = "ref", default)]
-    ref_name: String,
+    pub(super) ref_name: String,
     #[serde(default)]
-    sha: String,
+    pub(super) sha: String,
     #[serde(default)]
     repo: Option<ApiRepo>,
 }
 
-#[derive(Deserialize, Debug)]
-struct ApiPull {
-    number: u64,
+#[derive(Deserialize, Debug, Clone)]
+pub(super) struct ApiPull {
+    pub(super) number: u64,
     #[serde(default)]
-    title: String,
-    state: String,
+    pub(super) title: String,
+    pub(super) state: String,
     #[serde(default)]
-    merged: bool,
+    pub(super) merged: bool,
     #[serde(default)]
-    draft: bool,
+    pub(super) draft: bool,
     #[serde(default)]
-    html_url: String,
-    head: ApiBranch,
+    pub(super) html_url: String,
+    pub(super) head: ApiBranch,
 }
 
 #[derive(Deserialize, Debug)]
@@ -147,7 +147,7 @@ pub struct CiInfo {
 
 /// The pull request of `branch` from a page of pulls (newest update first): an open one if
 /// there is one, else the most recently updated. Only pulls from the same repository count.
-fn pick_pull(pulls: Vec<ApiPull>, repo: &RepoRef, branch: &str) -> Option<ApiPull> {
+pub(super) fn pick_pull(pulls: Vec<ApiPull>, repo: &RepoRef, branch: &str) -> Option<ApiPull> {
     let full = format!("{}/{}", repo.owner, repo.repo).to_ascii_lowercase();
     let mut matching: Vec<ApiPull> = pulls
         .into_iter()
@@ -284,12 +284,12 @@ fn ci_info(base: &str, c: ApiCombined, sha: &str) -> Option<CiInfo> {
 
 // ---------- HTTP ----------
 
-fn api_url(base: &str, path: &str) -> Result<Url, String> {
+pub(super) fn api_url(base: &str, path: &str) -> Result<Url, String> {
     Url::parse(&format!("{base}/api/v1{path}")).map_err(|e| e.to_string())
 }
 
 /// Path segment encoding (owner, repository and refs may contain `/`, `#`, …).
-fn seg(s: &str) -> String {
+pub(super) fn seg(s: &str) -> String {
     let mut out = String::new();
     for b in s.bytes() {
         if b.is_ascii_alphanumeric() || b"-._~".contains(&b) {
@@ -301,9 +301,44 @@ fn seg(s: &str) -> String {
     out
 }
 
-async fn get<T: for<'de> Deserialize<'de>>(client: &Client, url: Url, token: Option<&str>) -> Result<T, String> {
+pub(super) async fn get<T: for<'de> Deserialize<'de>>(
+    client: &Client,
+    url: Url,
+    token: Option<&str>,
+) -> Result<T, String> {
+    send(client.get(url.clone()), &url, token).await
+}
+
+/// `POST` with a JSON body. Gitea explains refused writes (409, 422) in a `message` field, which
+/// is passed on.
+pub(super) async fn post<B: Serialize, T: for<'de> Deserialize<'de>>(
+    client: &Client,
+    url: Url,
+    token: Option<&str>,
+    body: &B,
+) -> Result<T, String> {
+    send(client.post(url.clone()).json(body), &url, token).await
+}
+
+/// Text of a Gitea error answer (`{"message": "…"}`), shortened to one line.
+pub(super) fn api_message(body: &[u8]) -> Option<String> {
+    #[derive(Deserialize)]
+    struct Msg {
+        #[serde(default)]
+        message: String,
+    }
+    let m: Msg = serde_json::from_slice(body).ok()?;
+    let line = m.message.lines().map(str::trim).find(|l| !l.is_empty())?;
+    Some(line.chars().take(300).collect())
+}
+
+async fn send<T: for<'de> Deserialize<'de>>(
+    req: reqwest::RequestBuilder,
+    url: &Url,
+    token: Option<&str>,
+) -> Result<T, String> {
     let host = url.host_str().unwrap_or("").to_string();
-    let mut req = client.get(url).header("Accept", "application/json");
+    let mut req = req.header("Accept", "application/json");
     if let Some(t) = token {
         req = req.header("Authorization", format!("token {t}"));
     }
@@ -321,11 +356,26 @@ async fn get<T: for<'de> Deserialize<'de>>(client: &Client, url: Url, token: Opt
         return Err(format!("{host}: redirected to another host"));
     }
     if !status.is_success() {
-        return Err(match status {
-            StatusCode::UNAUTHORIZED => format!("{host}: token missing or rejected (401)"),
-            StatusCode::FORBIDDEN => format!("{host}: access denied (403)"),
-            StatusCode::NOT_FOUND => format!("{host}: not found (404)"),
-            s => format!("{host}: HTTP {}", s.as_u16()),
+        let detail = match status {
+            StatusCode::CONFLICT
+            | StatusCode::UNPROCESSABLE_ENTITY
+            | StatusCode::BAD_REQUEST
+            | StatusCode::FORBIDDEN => res
+                .bytes()
+                .await
+                .ok()
+                .filter(|b| b.len() <= MAX_BODY)
+                .and_then(|b| api_message(&b)),
+            _ => None,
+        };
+        return Err(match (status, detail) {
+            (StatusCode::UNAUTHORIZED, _) => format!("{host}: token missing or rejected (401)"),
+            // E.g. a token without write permission: "token does not have at least one of required scope(s)".
+            (StatusCode::FORBIDDEN, Some(m)) => format!("{host}: access denied (403): {m}"),
+            (StatusCode::FORBIDDEN, None) => format!("{host}: access denied (403)"),
+            (StatusCode::NOT_FOUND, _) => format!("{host}: not found (404)"),
+            (s, Some(m)) => format!("{host}: {m} ({})", s.as_u16()),
+            (s, None) => format!("{host}: HTTP {}", s.as_u16()),
         });
     }
     if res.content_length().is_some_and(|n| n as usize > MAX_BODY) {

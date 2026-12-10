@@ -1,0 +1,12 @@
+{
+  "id": 7,
+  "owner": { "id": 5, "login": "acme" },
+  "name": "web",
+  "full_name": "acme/web",
+  "private": true,
+  "fork": false,
+  "html_url": "https://git.example.com/acme/web",
+  "clone_url": "https://git.example.com/acme/web.git",
+  "default_branch": "develop",
+  "has_pull_requests": true
+}

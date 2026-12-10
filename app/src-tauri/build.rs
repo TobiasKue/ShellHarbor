@@ -47,7 +47,6 @@ const COMMANDS: &[&str] = &[
     "git_commit",
     "session_snapshot",
     "changes_since",
-    "merged_worktrees",
     "delete_branch",
     "quit_app",
     "open_window",
@@ -66,6 +65,10 @@ const COMMANDS: &[&str] = &[
     "gitea_remove_host",
     "gitea_test",
     "gitea_worktree",
+    "gitea_pr_prepare",
+    "create_pull_request",
+    "gitea_review_comments",
+    "merged_worktrees",
 ];
 
 fn main() {

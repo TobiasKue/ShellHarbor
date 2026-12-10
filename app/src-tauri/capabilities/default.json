@@ -80,6 +80,9 @@
     "allow-gitea-save-host",
     "allow-gitea-remove-host",
     "allow-gitea-test",
-    "allow-gitea-worktree"
+    "allow-gitea-worktree",
+    "allow-gitea-pr-prepare",
+    "allow-create-pull-request",
+    "allow-gitea-review-comments"
   ]
 }
