@@ -8,6 +8,8 @@ All notable changes to this project are documented here. The format follows
 
 ### Added
 
+- Review tab: once set up, the review rules fold into one line (mode, number of templates and
+  patterns) with *Expand*; folded or not is remembered per project.
 - Integrations (opt-in): add Gitea hosts with an access token under *Integrations* (command
   palette or a project's context menu) and test the connection. Tokens are kept in the OS
   credential store, host URLs in `integrations.json`; the app talks to these hosts only, and to

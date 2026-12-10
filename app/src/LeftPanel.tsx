@@ -382,9 +382,45 @@ function ReviewScopeEditor({ root, projectId, scope }: { root: string; projectId
 
   const suggest = detected.filter((id) => !scope.templates.includes(id));
   const hasRules = scope.patterns.length + scope.templates.length > 0;
+  // Once set up, the rules fold into one line; the choice is remembered per project.
+  const openKey = `harbor.reviewScope.open.${projectId}`;
+  const [open, setOpenState] = useState(() => !hasRules || localStorage.getItem(openKey) === "1");
+  const setOpen = (v: boolean) => {
+    setOpenState(v);
+    localStorage.setItem(openKey, v ? "1" : "0");
+  };
+
+  if (!open)
+    return (
+      <div className="review-scope">
+        <button className="scope-summary" onClick={() => setOpen(true)} title={t("review.expand")}>
+          <span className="scope-caret">▸</span>
+          <span className="scope-summary-text">
+            {scope.mode === "include" ? t("review.modeInclude") : t("review.modeExclude")}
+            {" · "}
+            {[
+              scope.mode === "include" && scope.templates.length
+                ? t("review.templateCount", { count: scope.templates.length })
+                : "",
+              scope.patterns.length ? t("review.patternCount", { count: scope.patterns.length }) : "",
+            ]
+              .filter(Boolean)
+              .join(" · ")}
+          </span>
+          <span className="scope-summary-action">{t("review.expand")}</span>
+        </button>
+      </div>
+    );
 
   return (
     <div className="review-scope">
+      {hasRules && (
+        <button className="scope-summary scope-collapse" onClick={() => setOpen(false)}>
+          <span className="scope-caret">▾</span>
+          <span className="scope-summary-text">{t("review.rules")}</span>
+          <span className="scope-summary-action">{t("review.collapse")}</span>
+        </button>
+      )}
       <div className="segmented">
         <button className={scope.mode === "include" ? "is-on" : ""} onClick={() => void setMode("include")}>
           {t("review.modeInclude")}

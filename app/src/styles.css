@@ -2143,3 +2143,40 @@ button.review-done {
   outline: 2px dashed var(--accent);
   outline-offset: -4px;
 }
+
+/* Review rules folded into one line once they are set up. */
+.scope-summary {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  padding: 3px 0;
+  background: none;
+  border: none;
+  color: var(--text-dim);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.scope-summary:hover .scope-summary-action {
+  text-decoration: underline;
+}
+.scope-summary-text {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--text);
+}
+.scope-summary-action {
+  color: var(--accent);
+  flex: none;
+}
+.scope-caret {
+  width: 10px;
+  flex: none;
+}
+.scope-collapse {
+  margin-bottom: 6px;
+}
