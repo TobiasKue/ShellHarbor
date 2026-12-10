@@ -6,7 +6,7 @@ import { agentDot, agentName, agentText, taskText } from "./lib/agent";
 import { moveKey, stepKey } from "./lib/order";
 import { SIDEBAR_DEFAULT, clampSidebarWidth, loadSidebarWidth, saveSidebarWidth } from "./lib/sidebarWidth";
 import { useShallow } from "zustand/react/shallow";
-import { api, type CiInfo, type Project, type SessionInfo, type Worktree } from "./api";
+import { api, type Project, type SessionInfo, type Worktree } from "./api";
 import {
   ORPHAN,
   activateSession,
@@ -369,9 +369,25 @@ function GuestSubagents({ path }: { path: string }) {
  * Pull request and CI of the worktree's branch (Gitea), on a line of its own under the name:
  * a chip "#12" coloured by state, the CI dot and the PR title. Nothing without a configured host.
  */
-/** "CI ✓" etc.: a bare coloured dot was hard to tell apart from the session dots. */
-function ciMark(ci: CiInfo): string {
-  return { ok: "✓", pending: "…", fail: "✗" }[ciTone(ci)];
+/**
+ * CI of the worktree's branch next to its name, in words ("CI ok", "CI läuft", "CI rot"):
+ * a bare dot was hard to tell from the session dots, and "✗" looked like a close button.
+ */
+function CiChip({ path }: { path: string }) {
+  const ci = useForge((s) => s.info[path]?.ci);
+  const error = useForge((s) => s.error[path]);
+  if (!ci) return null;
+  const tone = ciTone(ci);
+  const stale = error ? `\n\n${t("forge.error", { error })}` : "";
+  return (
+    <button
+      className={`forge-ci forge-ci-${tone}`}
+      title={ciTooltip(ci) + stale}
+      onClick={(e) => (e.stopPropagation(), ci.url && openForgePage(path, ci.url))}
+    >
+      {t(`forge.chip.${tone}`)}
+    </button>
+  );
 }
 
 function ForgeLine({ path, isMain }: { path: string; isMain: boolean }) {
@@ -381,9 +397,8 @@ function ForgeLine({ path, isMain }: { path: string; isMain: boolean }) {
   const offer = !!info && !info.pr && !isMain;
   const ticket = useHasTicket(path);
   const run = useHasRun(path);
-  if (!ticket && !run && (!info || (!info.pr && !info.ci && !offer))) return null;
+  if (!ticket && !run && (!info || (!info.pr && !offer))) return null;
   const pr = info?.pr;
-  const ci = info?.ci;
   const open = (url: string) => (e: React.MouseEvent) => (e.stopPropagation(), openForgePage(path, url));
   const stale = error ? `\n\n${t("forge.error", { error })}` : "";
   return (
@@ -394,15 +409,6 @@ function ForgeLine({ path, isMain }: { path: string; isMain: boolean }) {
         <button className={`forge-chip forge-${prTone(pr)}`} title={prTooltip(info, pr) + stale} onClick={open(pr.url)}>
           #{pr.number}
           {reviewMark(pr) && <span className={`forge-review forge-review-${pr.review}`}>{reviewMark(pr)}</span>}
-        </button>
-      )}
-      {ci && (
-        <button
-          className={`forge-ci forge-ci-${ciTone(ci)}`}
-          title={ciTooltip(ci) + stale}
-          onClick={(e) => (ci.url ? open(ci.url)(e) : e.stopPropagation())}
-        >
-          CI {ciMark(ci)}
         </button>
       )}
       {pr && (
@@ -454,6 +460,7 @@ function WorktreeRow({ p, wt }: { p: Project; wt: Worktree }) {
       >
         <span className={`wt-icon ${wt.isMain ? "is-main" : ""}`}>{wt.isMain ? "◆" : "◇"}</span>
         <span className="row-label">{name}</span>
+        <CiChip path={wt.path} />
         {status && (
           <span className="git-badges">
             {status.conflicted > 0 && (

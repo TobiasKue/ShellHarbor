@@ -337,9 +337,9 @@ body.resizing-col {
 .forge-ci {
   flex: none;
   padding: 0 6px;
-  border: 1px solid currentColor;
-  border-radius: 9px;
-  background: transparent;
+  border: none;
+  border-radius: 4px;
+  background: color-mix(in srgb, currentColor 14%, transparent);
   font: inherit;
   font-size: 11px;
   line-height: 16px;
