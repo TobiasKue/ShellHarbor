@@ -14,6 +14,7 @@ import { classifyHyperlink } from "./lib/hyperlink";
 import { DevUrlScanner, type DevUrl } from "./lib/devserver";
 import { ProgramStatus } from "./lib/programStatus";
 import { clipboardCombo, isLinkClick } from "./lib/keys";
+import { replaySize } from "./lib/replay";
 import { pathsFromUriList, shellQuote } from "./lib/shellQuote";
 
 export const theme: ITheme = {
@@ -137,6 +138,11 @@ export class TermHandle {
   private webgl: WebglAddon | null = null;
   private resizeTimer = 0;
   private lastSize = "";
+  /**
+   * While the scrollback replay carries the sizes it was written for (OSC 7502 from the
+   * daemon): the terminal follows them instead of its container until the replay ends.
+   */
+  private replaying = false;
   /** Current directory reported by the shell (OSC 7), if any. */
   shellCwd: string | undefined;
   /** State reported by the program in this terminal (OSC 7501); the replay on attach restores it. */
@@ -201,6 +207,21 @@ export class TermHandle {
       },
     });
 
+    // Scrollback replay: output is applied at the size it was written for, so full-screen
+    // programs such as Claude Code do not turn into a mix of old screens at another width.
+    this.term.parser.registerOscHandler(7502, (data) => {
+      const size = replaySize(data);
+      if (size) {
+        this.replaying = true;
+        if (size.cols !== this.term.cols || size.rows !== this.term.rows) this.term.resize(size.cols, size.rows);
+      } else if (data === "replayed" && this.replaying) {
+        this.replaying = false;
+        this.refit();
+        // The program redraws at the size of this view.
+        if (this.el.clientWidth > 0) this.sendSize();
+      }
+      return true;
+    });
     this.term.parser.registerOscHandler(7501, (data) => {
       if (this.program.apply(data)) hooks.onProgramStatus(id);
       return true;
@@ -262,6 +283,7 @@ export class TermHandle {
     this.term.onBell(() => hooks.onBell(id));
     this.term.onTitleChange((t) => hooks.onTitle(id, t));
     this.term.onResize(({ cols, rows }) => {
+      if (this.replaying) return;
       const key = `${cols}x${rows}`;
       if (key === this.lastSize) return;
       this.lastSize = key;
@@ -297,11 +319,13 @@ export class TermHandle {
     }
     this.refit();
     // Another window may have resized the session while it showed it.
-    if (this.el.clientWidth > 0) {
-      const { cols, rows } = this.term;
-      this.lastSize = `${cols}x${rows}`;
-      void api.resizeSession(this.id, cols, rows).catch(() => {});
-    }
+    if (this.el.clientWidth > 0 && !this.replaying) this.sendSize();
+  }
+
+  private sendSize() {
+    const { cols, rows } = this.term;
+    this.lastSize = `${cols}x${rows}`;
+    void api.resizeSession(this.id, cols, rows).catch(() => {});
   }
 
   hide() {
@@ -312,7 +336,7 @@ export class TermHandle {
   }
 
   refit() {
-    if (!this.el.isConnected || this.el.clientWidth === 0) return;
+    if (this.replaying || !this.el.isConnected || this.el.clientWidth === 0) return;
     try {
       this.fit.fit();
     } catch {

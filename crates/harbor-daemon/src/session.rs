@@ -10,6 +10,22 @@ use std::sync::{Arc, Mutex};
 
 pub const SCROLLBACK_BYTES: usize = 4 * 1024 * 1024;
 const REPLAY_CHUNK: usize = 64 * 1024;
+/// Most terminal sizes remembered per scrollback (a window drag sends many).
+const MAX_SIZES: usize = 4096;
+
+/// Private OSC in the replay: `size;<cols>;<rows>` tells the client the terminal size the
+/// following output was written for, `replayed` marks the end of the scrollback. Output of
+/// full-screen programs (Claude Code, vim …) only lands in the right cells at the size it was
+/// drawn for; replayed at another width it turns into a mix of old screens.
+pub const REPLAY_OSC: u32 = 7502;
+
+fn size_marker(cols: u16, rows: u16) -> Vec<u8> {
+    format!("\x1b]{REPLAY_OSC};size;{cols};{rows}\x07").into_bytes()
+}
+
+fn replayed_marker() -> Vec<u8> {
+    format!("\x1b]{REPLAY_OSC};replayed\x07").into_bytes()
+}
 
 pub type ClientId = u64;
 
@@ -26,7 +42,12 @@ pub struct Session {
 #[derive(Default)]
 struct Output {
     ring: VecDeque<u8>,
+    /// Bytes dropped from the front of `ring` so far.
+    dropped: u64,
     truncated: bool,
+    /// Terminal size from a byte offset (counted over all output) on, oldest first; the first
+    /// entry holds the size at the start of the ring.
+    sizes: VecDeque<(u64, u16, u16)>,
     subs: HashMap<ClientId, Tx>,
 }
 
@@ -36,23 +57,59 @@ impl Output {
         let excess = self.ring.len().saturating_sub(SCROLLBACK_BYTES);
         if excess > 0 {
             self.ring.drain(..excess);
+            self.dropped += excess as u64;
             self.truncated = true;
+            // Keep the size in force at the new start of the ring.
+            while self.sizes.len() > 1 && self.sizes[1].0 <= self.dropped {
+                self.sizes.pop_front();
+            }
+            if let Some(first) = self.sizes.front_mut() {
+                first.0 = first.0.max(self.dropped);
+            }
         }
     }
 
-    /// The scrollback, starting at a line boundary if older output was dropped,
-    /// so the replay does not begin inside an escape sequence.
-    fn snapshot(&self) -> Vec<u8> {
-        let (a, b) = self.ring.as_slices();
-        let mut all = Vec::with_capacity(a.len() + b.len());
-        all.extend_from_slice(a);
-        all.extend_from_slice(b);
-        if self.truncated {
-            if let Some(nl) = all.iter().position(|&c| c == b'\n') {
-                all.drain(..=nl);
+    /// Records that output from now on is written for `cols` x `rows`.
+    fn push_size(&mut self, cols: u16, rows: u16) {
+        let at = self.dropped + self.ring.len() as u64;
+        if let Some(&(last_at, c, r)) = self.sizes.back() {
+            if (c, r) == (cols, rows) {
+                return;
+            }
+            if last_at == at {
+                self.sizes.pop_back();
             }
         }
-        all
+        self.sizes.push_back((at, cols, rows));
+        if self.sizes.len() > MAX_SIZES {
+            self.sizes.pop_front();
+        }
+    }
+
+    /// The scrollback with size markers where the terminal size changed, starting at a line
+    /// boundary if older output was dropped, so the replay does not begin inside an escape
+    /// sequence.
+    fn snapshot(&self) -> Vec<u8> {
+        let (a, b) = self.ring.as_slices();
+        let mut all = Vec::with_capacity(a.len() + b.len() + 64);
+        all.extend_from_slice(a);
+        all.extend_from_slice(b);
+        let mut start = 0;
+        if self.truncated {
+            if let Some(nl) = all.iter().position(|&c| c == b'\n') {
+                start = nl + 1;
+            }
+        }
+        let mut out = Vec::with_capacity(all.len() - start + 32 * self.sizes.len());
+        let mut pos = start;
+        for &(at, cols, rows) in &self.sizes {
+            let rel = (at.saturating_sub(self.dropped) as usize).clamp(start, all.len());
+            out.extend_from_slice(&all[pos..rel.max(pos)]);
+            pos = rel.max(pos);
+            out.extend_from_slice(&size_marker(cols, rows));
+        }
+        out.extend_from_slice(&all[pos..]);
+        out
     }
 }
 
@@ -145,6 +202,7 @@ impl Session {
             killer: Mutex::new(killer),
             out: Mutex::new(Output::default()),
         });
+        session.out.lock().unwrap().push_size(size.cols, size.rows);
 
         // Unix: the reader gets EOF once the child (and whatever it left running) closed the
         // terminal, then reaps the child.
@@ -207,7 +265,8 @@ impl Session {
     /// output lock across both steps guarantees no byte is lost or duplicated.
     pub fn attach(&self, client: ClientId, tx: &Tx) {
         let mut out = self.out.lock().unwrap();
-        let snap = out.snapshot();
+        let mut snap = out.snapshot();
+        snap.extend_from_slice(&replayed_marker());
         for chunk in snap.chunks(REPLAY_CHUNK) {
             let _ = tx.send(encode_data(self.id, chunk));
         }
@@ -232,6 +291,7 @@ impl Session {
         if let Some(master) = self.master.lock().unwrap().as_ref() {
             master.resize(size).map_err(|e| e.to_string())?;
         }
+        self.out.lock().unwrap().push_size(size.cols, size.rows);
         let mut info = self.info.lock().unwrap();
         info.cols = size.cols;
         info.rows = size.rows;
@@ -300,5 +360,35 @@ mod tests {
         o.push(b"ab\ncd");
         assert!(o.truncated);
         assert_eq!(o.snapshot(), b"cd");
+    }
+
+    fn marker(cols: u16, rows: u16) -> String {
+        String::from_utf8(size_marker(cols, rows)).unwrap()
+    }
+
+    #[test]
+    fn snapshot_marks_size_changes_where_they_happened() {
+        let mut o = Output::default();
+        o.push_size(80, 24);
+        o.push(b"a");
+        o.push_size(100, 30);
+        o.push_size(120, 40); // no output in between: only the last counts
+        o.push(b"b");
+        o.push_size(120, 40); // unchanged
+        let got = String::from_utf8(o.snapshot()).unwrap();
+        assert_eq!(got, format!("{}a{}b", marker(80, 24), marker(120, 40)));
+    }
+
+    #[test]
+    fn size_at_the_start_survives_truncation() {
+        let mut o = Output::default();
+        o.push_size(80, 24);
+        o.push(b"old\n");
+        o.push_size(100, 30);
+        o.push(&vec![b'x'; SCROLLBACK_BYTES - 1]);
+        o.push(b"\nnew");
+        assert!(o.truncated);
+        let got = String::from_utf8(o.snapshot()).unwrap();
+        assert_eq!(got, format!("{}new", marker(100, 30)));
     }
 }

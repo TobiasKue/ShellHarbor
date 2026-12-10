@@ -4,6 +4,15 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project uses
 [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Fixed
+
+- Terminals no longer show a mix of old screens after reopening the app: the background service
+  remembers the terminal size the output was written for, and the scrollback is replayed at those
+  sizes before the terminal takes the size of its view. Takes effect once the background service
+  was restarted.
+
 ## [0.1.0] - 2026-12-09
 
 First public release.
