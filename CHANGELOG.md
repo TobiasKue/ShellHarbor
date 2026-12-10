@@ -6,6 +6,18 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- Integrations (opt-in): add Gitea hosts with an access token under *Integrations* (command
+  palette or a project's context menu) and test the connection. Tokens are kept in the OS
+  credential store, host URLs in `integrations.json`; the app talks to these hosts only, and to
+  none while none is configured.
+- Gitea pull requests and CI in the sidebar: a line under a worktree shows its branch's pull
+  request (`#12`, coloured by open/draft/merged/closed, review mark) and a CI dot; tooltips list
+  review state, review comments and checks, a click opens the page in a browser tab of the
+  worktree. Polled every minute, on focus and after a push or fetch, with backoff on errors;
+  notifications when CI turns red or a pull request gets a review or a change request.
+
 ### Fixed
 
 - Terminals no longer show a mix of old screens after reopening the app: the background service

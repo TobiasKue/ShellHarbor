@@ -1,0 +1,79 @@
+[
+  {
+    "id": 1,
+    "user": { "login": "bob" },
+    "state": "REQUEST_CHANGES",
+    "body": "",
+    "commit_id": "0000",
+    "stale": true,
+    "official": true,
+    "dismissed": false,
+    "comments_count": 2,
+    "submitted_at": "2026-12-08T10:00:00Z",
+    "html_url": "https://git.example.com/acme/web/pulls/12#issuecomment-1"
+  },
+  {
+    "id": 2,
+    "user": { "login": "carol" },
+    "state": "REQUEST_CHANGES",
+    "body": "",
+    "stale": false,
+    "official": true,
+    "dismissed": true,
+    "comments_count": 1,
+    "submitted_at": "2026-12-08T11:00:00Z"
+  },
+  {
+    "id": 3,
+    "user": { "login": "bob" },
+    "state": "APPROVED",
+    "body": "LGTM",
+    "stale": false,
+    "official": true,
+    "dismissed": false,
+    "comments_count": 0,
+    "submitted_at": "2026-12-09T08:00:00Z"
+  },
+  {
+    "id": 4,
+    "user": { "login": "dave" },
+    "state": "COMMENT",
+    "body": "",
+    "stale": false,
+    "official": false,
+    "dismissed": false,
+    "comments_count": 3,
+    "submitted_at": "2026-12-09T08:10:00Z"
+  },
+  {
+    "id": 5,
+    "user": { "login": "dave" },
+    "state": "REQUEST_CHANGES",
+    "body": "",
+    "stale": false,
+    "official": true,
+    "dismissed": false,
+    "comments_count": 0,
+    "submitted_at": "2026-12-09T08:20:00Z"
+  },
+  {
+    "id": 6,
+    "user": { "login": "erin" },
+    "state": "PENDING",
+    "body": "",
+    "stale": false,
+    "official": false,
+    "dismissed": false,
+    "comments_count": 4
+  },
+  {
+    "id": 7,
+    "user": { "login": "frank" },
+    "state": "REQUEST_REVIEW",
+    "body": "",
+    "stale": false,
+    "official": false,
+    "dismissed": false,
+    "comments_count": 0
+  }
+]

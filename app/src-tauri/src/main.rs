@@ -8,6 +8,7 @@ mod daemon;
 mod dropped;
 mod files;
 mod git;
+mod integrations;
 mod ports;
 mod projects;
 mod reviews;
@@ -487,6 +488,9 @@ fn main() {
             windows::open(app.handle(), Some("main".into()))?;
             app.manage(ProjectStore::load(harbor_protocol::state_dir().join("projects.json")));
             app.manage(ReviewStore::load(harbor_protocol::state_dir().join("reviews.json")));
+            app.manage(std::sync::Arc::new(integrations::Integrations::load(
+                harbor_protocol::state_dir().join("integrations.json"),
+            )));
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
@@ -550,6 +554,11 @@ fn main() {
             browser::web_navigate,
             browser::web_history,
             browser::web_close,
+            integrations::integrations_list,
+            integrations::gitea_save_host,
+            integrations::gitea_remove_host,
+            integrations::gitea_test,
+            integrations::gitea_worktree,
         ])
         .run(tauri::generate_context!())
         .expect("error while starting ShellHarbor");

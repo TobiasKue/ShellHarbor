@@ -54,7 +54,8 @@ ignored by git; do not commit it.
   [docs/architecture.md](docs/architecture.md). A running older daemon keeps the user's terminals,
   so the app must handle it gracefully.
 * **Git through the `git` CLI**, not a library, so behaviour matches the user's terminal.
-* **No network access of its own** (no telemetry, updater or accounts) and nothing from the terminals is stored beyond the in-memory scrollback;
+* **No network access of its own** (no telemetry, updater or accounts; opt-in integrations talk only
+  to hosts the user configured, from Rust) and nothing from the terminals is stored beyond the in-memory scrollback;
   keep [docs/privacy.md](docs/privacy.md) true when you store anything new.
 * Add a line to `CHANGELOG.md` under `[Unreleased]`.
 

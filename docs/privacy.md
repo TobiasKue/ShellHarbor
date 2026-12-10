@@ -11,6 +11,9 @@ only where you direct it:
 * **Dev-server detection** checks whether a local URL printed in a terminal still answers, by
   opening a TCP connection to that port on the loopback interface (127.0.0.1 and ::1) every few
   seconds. Nothing leaves the machine.
+* **Gitea hosts you add under *Integrations*** (opt-in, off until you add one) are asked for the
+  pull request and CI state of your worktrees' branches, see [Integrations](#integrations-gitea).
+  No other server is contacted.
 * **Programs you start in its terminals** (shells, agents, `git fetch`, package managers) use the
   network as they would in any other terminal.
 * **The Windows installers** download Microsoft's WebView2 runtime if it is missing (Windows 10).
@@ -33,6 +36,7 @@ In `~/Library/Application Support/ShellHarbor/` (Linux: `~/.local/state/shellhar
 |---|---|
 | `projects.json` | Paths and names of the opened projects, their review scope (templates and patterns) |
 | `reviews.json` | Per worktree and file: path and a fingerprint (hash) of the content at review time, no content |
+| `integrations.json` | Only if you add one: the base URLs of your Gitea hosts (no tokens) |
 | `daemon.sock`, `daemon.lock` | Socket (mode 0600) and lock of the background service; on Windows only the lock, the service listens on a named pipe that only your account and SYSTEM may open |
 | `daemon.log` | Start and stop messages of the background service, errors; no terminal output |
 
@@ -53,6 +57,29 @@ address and the requests the page makes. Cookies, local storage and cache of the
 locally in the web view's storage folder listed above and are removed with it (see *Uninstall* in
 the [README](../README.md#uninstall)). Pages have no access to the app's commands or your files,
 and a tab cannot navigate to the app's own pages.
+
+## Integrations (Gitea)
+
+Off by default. Under *Integrations* (command palette or a project's context menu) you can add a
+Gitea host with an access token. Only then, and only to the hosts you added, the app makes HTTPS
+requests to the Gitea API (`/api/v1`), all from the app's Rust core (the web view's content security
+policy is unchanged):
+
+* testing the connection: `GET /user`;
+* for worktrees of expanded projects whose `origin` remote is on such a host, about once a minute,
+  on window focus and after a push or fetch: the repository's recent pull requests, the reviews of
+  the branch's pull request and the combined commit status of its head commit.
+
+The requests carry the token and the owner, repository and branch names; nothing else from your
+machine is sent. Answers are kept in memory only. Requests time out after 15 seconds and follow
+redirects only within the same host, so the token is never sent anywhere else; plain `http://` is
+accepted only for `localhost`.
+
+The **token** is stored in the system's credential store (macOS Keychain, Windows Credential
+Manager, Secret Service on Linux) under the service `ShellHarbor` and the account
+`gitea:<host>`. It is never written to a file or a log and never shown again: the interface only
+learns whether one is stored. Removing a host in the dialog deletes its token as well. A token
+with read access to repositories is enough.
 
 ## Claude Code status (read only)
 
@@ -106,7 +133,8 @@ after its usual expiry time.
 
 When a terminal finishes or asks for attention while you look elsewhere, the
 app shows a system notification with the terminal's title and its worktree; the
-notification stays on your machine. You can turn notifications off in the system
+notification stays on your machine. With a Gitea host configured, CI turning red and new
+reviews or change requests of a worktree's pull request are notified the same way. You can turn notifications off in the system
 settings (macOS: *System Settings → Notifications → ShellHarbor*).
 
 ## Removing all data

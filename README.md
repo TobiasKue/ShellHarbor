@@ -155,7 +155,8 @@ through the named pipe `\\.\pipe\shellharbor-<user>`, which only your account ca
 State, settings and the log live in `~/Library/Application Support/ShellHarbor/` on macOS, in
 `$XDG_STATE_HOME/shellharbor/` (default `~/.local/state/shellharbor/`) on Linux and in
 `%LOCALAPPDATA%\ShellHarbor\` on Windows. The app has no telemetry, update check or account;
-it uses the network only where you direct it (browser tabs, remote images in a previewed file),
+it uses the network only where you direct it (browser tabs, remote images in a previewed file,
+Gitea hosts you add under *Integrations*),
 see [docs/privacy.md](docs/privacy.md).
 
 ## Configuration

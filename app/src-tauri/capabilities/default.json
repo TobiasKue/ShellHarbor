@@ -75,6 +75,11 @@
     "allow-web-visible",
     "allow-web-navigate",
     "allow-web-history",
-    "allow-web-close"
+    "allow-web-close",
+    "allow-integrations-list",
+    "allow-gitea-save-host",
+    "allow-gitea-remove-host",
+    "allow-gitea-test",
+    "allow-gitea-worktree"
   ]
 }

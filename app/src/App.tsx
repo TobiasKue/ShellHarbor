@@ -26,6 +26,8 @@ import { Workspace } from "./Workspace";
 import { NewWorktreeDialog } from "./NewWorktreeDialog";
 import { CommandsDialog } from "./CommandsDialog";
 import { CleanupDialog } from "./CleanupDialog";
+import { IntegrationsDialog } from "./IntegrationsDialog";
+import { startForgePolling } from "./integrations";
 import { ContextMenu } from "./ContextMenu";
 import { ChangesOffer } from "./ChangesOffer";
 import { ask } from "@tauri-apps/plugin-dialog";
@@ -286,6 +288,7 @@ export function App() {
   const showNewWorktree = useStore((s) => s.showNewWorktree);
   const showCommands = useStore((s) => s.showCommands);
   const showCleanup = useStore((s) => s.showCleanup);
+  const showIntegrations = useStore((s) => s.showIntegrations);
   const palette = useStore((s) => s.palette);
   const restorable = useStore((s) => s.restorable);
   const sessionIds = useStore((s) => Object.keys(s.sessions).join(","));
@@ -321,6 +324,7 @@ export function App() {
     const stopBadge = trackBadge();
     const stopDevServers = startDevServerChecks();
     const stopSubagents = startSubagentPolling();
+    const stopForge = startForgePolling();
 
     const sessionsTimer = window.setInterval(() => void refreshSessions().catch(() => {}), 2500);
     const statusTimer = window.setInterval(() => {
@@ -350,6 +354,7 @@ export function App() {
       stopBadge();
       stopDevServers();
       stopSubagents();
+      stopForge();
       window.removeEventListener("focus", onFocus);
       window.clearInterval(sessionsTimer);
       window.clearInterval(statusTimer);
@@ -414,6 +419,7 @@ export function App() {
       {showNewWorktree && <NewWorktreeDialog projectId={showNewWorktree} />}
       {showCommands && <CommandsDialog projectId={showCommands} />}
       {showCleanup && <CleanupDialog projectId={showCleanup} />}
+      {showIntegrations && <IntegrationsDialog />}
       <ContextMenu />
       {palette && <Palette mode={palette} onClose={closePalette} />}
     </div>

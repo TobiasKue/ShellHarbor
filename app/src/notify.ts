@@ -43,6 +43,12 @@ export async function notifyAttention(id: number, reason: "bell" | "done" | "exi
   sendNotification({ title: `${sessionLabel(x, s)} ${what}`, body: where });
 }
 
+/** A pull request or CI change of a worktree (integrations.ts); same rules as above. */
+export async function notifyForge(title: string, body: string) {
+  if (appFocused() || !isLeader() || !(await permitted())) return;
+  sendNotification({ title, body });
+}
+
 /** Keeps the Dock badge at the number of sessions waiting for attention (macOS only). */
 export function trackBadge() {
   if (!IS_MAC) return () => {};

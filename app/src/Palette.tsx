@@ -98,6 +98,11 @@ function gotoItems(): Item[] {
       detail: sel.project.name,
       run: () => useStore.setState({ showCleanup: sel.project.id }),
     });
+  items.push({
+    id: "cmd:integrations",
+    label: t("integrations.menu"),
+    run: () => useStore.setState({ showIntegrations: true }),
+  });
   if (sel)
     items.push({
       id: "cmd:close-project",
