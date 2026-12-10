@@ -131,7 +131,7 @@ in the dialog deletes its token as well.
 
 **Ticket files**: when you create a worktree from a ticket and keep *Save the ticket* on, the
 ticket's summary, details and description are written to `.shellharbor/ticket-<KEY>.md` inside that
-new worktree. It contains the assignee's display name. ShellHarbor does not exclude it from git;
+new worktree, without the assignee or other people's names. ShellHarbor does not exclude it from git;
 whether it is committed is up to you. Delete the file (or the worktree) to remove it.
 
 ## Claude Code status (read only)

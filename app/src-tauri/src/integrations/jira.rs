@@ -571,9 +571,7 @@ pub fn ticket_markdown(issue: &Issue, description: &str) -> String {
     if let Some(p) = &issue.priority {
         facts.push(format!("Priority: {p}"));
     }
-    if let Some(a) = &issue.assignee {
-        facts.push(format!("Assignee: {}", a.display_name));
-    }
+    // No assignee: the file is meant to be committed, and names of people do not belong there.
     let description = if description.trim().is_empty() {
         "_No description._"
     } else {
@@ -1328,7 +1326,7 @@ mod tests {
     fn writes_the_ticket_markdown() {
         let md = ticket_markdown(&fixture_issue(), "Some **text**.");
         assert!(md.starts_with(&format!(
-            "# DEMO-12: Checkout: validate the address form\n\n{SITE}/browse/DEMO-12\n\nStatus: In Progress · Type: Story · Priority: High · Assignee: Dev Example\n\n## Description\n\nSome **text**.\n"
+            "# DEMO-12: Checkout: validate the address form\n\n{SITE}/browse/DEMO-12\n\nStatus: In Progress · Type: Story · Priority: High\n\n## Description\n\nSome **text**.\n"
         )));
         assert!(ticket_markdown(&fixture_issue(), " ").contains("_No description._"));
     }
