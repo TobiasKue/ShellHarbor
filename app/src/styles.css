@@ -151,6 +151,10 @@ body.resizing-col {
   color: var(--text-faint);
   font-size: 11px;
 }
+.settings-warning {
+  color: var(--attention);
+  font-size: 12px;
+}
 .row-actions {
   display: none;
   gap: 2px;

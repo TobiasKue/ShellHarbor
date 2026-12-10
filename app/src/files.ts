@@ -4,6 +4,7 @@ import { create } from "zustand";
 import { api, type Change, type Entry, type ReviewScope } from "./api";
 import { findWorktree, showError, useStore } from "./store";
 import { reviewChanges } from "./lib/review";
+import { applySettings } from "./lib/projectSettings";
 import { parseSince } from "./lib/since";
 import { t } from "./i18n";
 import { share } from "./windows";
@@ -172,6 +173,19 @@ export async function setReviewed(root: string, rels: string[], reviewed: boolea
         [root]: { ...s.reviewed[root], ...Object.fromEntries(rels.map((r) => [r, reviewed])) },
       },
     }));
+  } catch (e) {
+    showError(e);
+  }
+}
+
+/** Re-reads the projects' `.shellharbor/project.json` (on window focus) and applies changes. */
+export async function reloadProjectSettings() {
+  try {
+    const r = applySettings(useStore.getState().projects, await api.listProjects());
+    if (!r) return;
+    useStore.setState({ projects: r.projects });
+    for (const id of r.reviewChanged)
+      for (const wt of useStore.getState().worktrees[id] ?? []) void refreshReview(wt.path);
   } catch (e) {
     showError(e);
   }

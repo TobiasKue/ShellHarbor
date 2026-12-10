@@ -68,6 +68,8 @@ export const en: Messages = {
   "sidebar.devServer": "Open {url} in a browser tab",
   "sidebar.devServers": "Dev servers:",
   "sidebar.newWorktree": "New worktree (⌘N)",
+  "sidebar.settingsWarning":
+    "Project settings could not be read, defaults apply; ShellHarbor does not overwrite the file: {error}",
   "sidebar.commands": "Saved commands",
   "sidebar.removeProjectTitle": "Remove project from list",
   "sidebar.shortcuts":
@@ -90,7 +92,7 @@ export const en: Messages = {
   // ---------- saved commands ----------
   "commands.title": "Saved Commands – {project}",
   "commands.hint":
-    "Run from the command palette (⌘⇧P) in a new terminal tab of the selected worktree. Stored in ShellHarbor, not in the repository.",
+    "Run from the command palette (⌘⇧P) in a new terminal tab of the selected worktree. Stored in the repository in .shellharbor/project.json.",
   "commands.name": "Name",
   "commands.command": "Command, e.g. npm test",
   "commands.add": "+ Command",
@@ -476,7 +478,7 @@ export const en: Messages = {
   "jira.noSite": "Add a Jira Cloud site with a token under Integrations first.",
   "jira.branch": "Branch",
   "jira.fromBase": "Branches off {base}.",
-  "jira.saveTicket": "Save the ticket as {path} (not committed)",
+  "jira.saveTicket": "Save the ticket as {path}",
   "jira.startClaude": "Start Claude Code with the ticket",
   "jira.otherTicket": "Other Ticket",
   "jira.create": "Create Worktree",

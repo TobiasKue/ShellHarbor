@@ -449,6 +449,11 @@ function ProjectBlock({ p }: { p: Project }) {
       >
         <span className="chevron">{collapsed ? "▸" : "▾"}</span>
         <span className="row-label">{p.name}</span>
+        {p.settingsWarning && (
+          <span className="settings-warning" title={t("sidebar.settingsWarning", { error: p.settingsWarning })}>
+            ⚠
+          </span>
+        )}
         {collapsed && count > 0 && <span className="row-meta">{count}</span>}
         <span className="row-actions">
           {isGit && (

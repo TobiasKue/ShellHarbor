@@ -38,11 +38,24 @@ In `~/Library/Application Support/ShellHarbor/` (Linux: `~/.local/state/shellhar
 
 | File | Content |
 |---|---|
-| `projects.json` | Paths and names of the opened projects, their review scope (templates and patterns) |
-| `reviews.json` | Per worktree and file: path and a fingerprint (hash) of the content at review time, no content |
+| `projects.json` | Paths and names of the opened projects and the order of their worktrees |
+| `projects.json.bak-<date>`, `reviews.json.bak-<date>` | Only after the update that moved settings into the repositories: copies of the old files (old `projects.json` with review scope and saved commands, old `reviews.json` with worktree paths, relative file paths and content fingerprints); delete them once you no longer need them |
 | `integrations.json` | Only if you add one: the base URLs of your Gitea hosts; your Jira Cloud sites with the account's e-mail address and account id (no tokens) |
 | `daemon.sock`, `daemon.lock` | Socket (mode 0600) and lock of the background service; on Windows only the lock, the service listens on a named pipe that only your account and SYSTEM may open |
 | `daemon.log` | Start and stop messages of the background service, errors; no terminal output |
+
+In your repositories, in a `.shellharbor/` folder (see [architecture](architecture.md#files-in-the-repository-shellharbor)):
+
+| File | Content |
+|---|---|
+| `.shellharbor/project.json` (main worktree) | Review scope (templates and patterns) and saved commands, as you entered them |
+| `.shellharbor/reviews.json` (each worktree) | Per reviewed file: its path relative to the worktree and a fingerprint (hash) of the content at review time, no content |
+| `.shellharbor/ticket-<KEY>.md` | Only when you create a worktree from a Jira ticket, see below |
+
+These files are meant to be committed and shared with your team. ShellHarbor writes no absolute
+paths, user names or tokens into them, and it adds nothing to `.gitignore` or `.git/info/exclude`:
+if you do not want to commit them, ignore the folder yourself. Saved commands are stored exactly as
+typed, so do not put secrets in them. Projects without settings get no folder.
 
 In the web view's storage (macOS: `~/Library/WebKit/shell-harbor/`, Linux:
 `~/.local/share/dev.shellharbor.app/`, Windows: `%LOCALAPPDATA%\dev.shellharbor.app\`): the
@@ -118,9 +131,8 @@ in the dialog deletes its token as well.
 
 **Ticket files**: when you create a worktree from a ticket and keep *Save the ticket* on, the
 ticket's summary, details and description are written to `.shellharbor/ticket-<KEY>.md` inside that
-new worktree, and the line `.shellharbor/` is added to the repository's `.git/info/exclude` (a local,
-uncommitted file that applies to all worktrees of the repository), so git ignores the folder. No
-tracked file such as `.gitignore` is changed. Delete the folder (or the worktree) to remove it.
+new worktree. It contains the assignee's display name. ShellHarbor does not exclude it from git;
+whether it is committed is up to you. Delete the file (or the worktree) to remove it.
 
 ## Claude Code status (read only)
 

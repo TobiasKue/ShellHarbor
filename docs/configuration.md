@@ -1,7 +1,10 @@
 # Configuration
 
-ShellHarbor has no settings file yet: layout and preferences are changed in the
-app and remembered automatically. A few things can be adjusted from outside.
+ShellHarbor has no global settings file: layout and preferences are changed in the
+app and remembered automatically. A project's review scope and saved commands are kept in
+`.shellharbor/project.json` in its repository (see
+[architecture](architecture.md#files-in-the-repository-shellharbor)); you may edit that file, the app
+picks changes up when its window gets focus. A few things can be adjusted from outside.
 
 ## Shell and environment
 

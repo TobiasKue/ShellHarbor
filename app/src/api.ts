@@ -94,6 +94,8 @@ export interface Project {
   worktreeOrder?: string[];
   /** Saved commands, run from the command palette in a new terminal. */
   commands?: SavedCommand[];
+  /** Why `.shellharbor/project.json` could not be read; defaults apply and the file is not overwritten. */
+  settingsWarning?: string;
 }
 
 export interface SavedCommand {
