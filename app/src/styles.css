@@ -276,6 +276,89 @@ body.resizing-col {
 .badge-conflict {
   color: var(--exited);
 }
+/* Pull request and CI of a worktree's branch (Gitea): a line of its own under the name, starting
+   where the name starts. */
+.forge-line {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  height: 18px;
+  padding: 0 6px 0 38px;
+  margin-top: -3px;
+  font-size: 10.5px;
+  color: var(--text-faint);
+  white-space: nowrap;
+}
+.forge-chip {
+  flex: none;
+  display: inline-flex;
+  gap: 3px;
+  padding: 0 5px;
+  border: 1px solid currentColor;
+  border-radius: 8px;
+  background: transparent;
+  font: inherit;
+  font-size: 10.5px;
+  line-height: 14px;
+  cursor: pointer;
+}
+.forge-chip:hover {
+  background: var(--bg-active);
+}
+.forge-open {
+  color: var(--ok);
+}
+.forge-draft {
+  color: var(--text-dim);
+}
+.forge-merged {
+  color: #c49bff;
+}
+.forge-closed {
+  color: var(--exited);
+}
+.forge-review-approved {
+  color: var(--ok);
+}
+.forge-review-changesRequested {
+  color: var(--attention);
+}
+.forge-ci {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 14px;
+  height: 14px;
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  background: transparent;
+  cursor: pointer;
+}
+.forge-ci:hover {
+  background: var(--bg-active);
+}
+.forge-ci-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+}
+.forge-ci-ok .forge-ci-dot {
+  background: var(--ok);
+}
+.forge-ci-pending .forge-ci-dot {
+  background: var(--attention);
+}
+.forge-ci-fail .forge-ci-dot {
+  background: var(--exited);
+  box-shadow: 0 0 5px var(--exited);
+}
+.forge-title {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
 
 .dot {
   width: 7px;
@@ -640,6 +723,45 @@ kbd {
   white-space: pre-wrap;
   user-select: text;
   -webkit-user-select: text;
+}
+.integrations-head {
+  margin: 4px 0 0;
+  font-size: 13px;
+}
+.integrations-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.integrations-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.integrations-row .link-btn {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  text-align: left;
+  border: none;
+  background: transparent;
+  padding: 0;
+  color: var(--text);
+  font: inherit;
+}
+.integrations-missing {
+  color: var(--attention);
+}
+.integrations-ok {
+  margin: 2px 0 0;
+  color: var(--ok);
+  font-size: 12px;
+}
+.integrations-host .form-error {
+  margin-top: 2px;
+  font-size: 12px;
 }
 
 /* ---------- dock: splits of tab groups ---------- */

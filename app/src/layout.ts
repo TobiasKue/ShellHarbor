@@ -335,6 +335,16 @@ export function openWebTab(root: string, url: string) {
   else openBrowser(root, url);
 }
 
+/** Shows a browser tab of `root` already on exactly `url` (a pull request, say), or opens a new one. */
+export function openWebPage(root: string, url: string) {
+  const w = get().wt[root];
+  const open = Object.entries(get().web).find(
+    ([id, x]) => x.root === root && x.url === url && !!w && !!L.groupOfTab(w.root, `web:${id}`),
+  );
+  if (open) activateTab(root, `web:${open[0]}`);
+  else openBrowser(root, url);
+}
+
 function originOf(url: string): string | null {
   try {
     return new URL(url).origin;

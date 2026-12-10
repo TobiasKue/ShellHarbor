@@ -35,6 +35,8 @@ import { openSubagent } from "./layout";
 import { subagentsOf, toggleExpanded, toggleShowOld, useSubagents } from "./subagents";
 import { subDot, subStatusText, useNow } from "./SubagentView";
 import { elapsedMs, formatElapsed, isFinished, runningCount, sidebarRows } from "./lib/subagents";
+import { openForgePage, useForge } from "./integrations";
+import { ciTone, ciTooltip, prTone, prTooltip, reviewMark } from "./lib/forge";
 
 // ---------- reordering (drag and drop, ⌥↑/⌥↓) ----------
 // Each list (projects, worktrees of one project, terminals of one worktree) is a
@@ -278,6 +280,43 @@ function SubagentRows({ termId, root, sessionId }: { termId: number; root: strin
   );
 }
 
+/**
+ * Pull request and CI of the worktree's branch (Gitea), on a line of its own under the name:
+ * a chip "#12" coloured by state, the CI dot and the PR title. Nothing without a configured host.
+ */
+function ForgeLine({ path }: { path: string }) {
+  const info = useForge((s) => s.info[path]);
+  const error = useForge((s) => s.error[path]);
+  if (!info || (!info.pr && !info.ci)) return null;
+  const { pr, ci } = info;
+  const open = (url: string) => (e: React.MouseEvent) => (e.stopPropagation(), openForgePage(path, url));
+  const stale = error ? `\n\n${t("forge.error", { error })}` : "";
+  return (
+    <div className="forge-line">
+      {pr && (
+        <button className={`forge-chip forge-${prTone(pr)}`} title={prTooltip(info, pr) + stale} onClick={open(pr.url)}>
+          #{pr.number}
+          {reviewMark(pr) && <span className={`forge-review forge-review-${pr.review}`}>{reviewMark(pr)}</span>}
+        </button>
+      )}
+      {ci && (
+        <button
+          className={`forge-ci forge-ci-${ciTone(ci)}`}
+          title={ciTooltip(ci) + stale}
+          onClick={(e) => (ci.url ? open(ci.url)(e) : e.stopPropagation())}
+        >
+          <span className="forge-ci-dot" />
+        </button>
+      )}
+      {pr && (
+        <span className="forge-title" title={pr.title}>
+          {pr.title}
+        </span>
+      )}
+    </div>
+  );
+}
+
 function WorktreeRow({ p, wt }: { p: Project; wt: Worktree }) {
   const selected = useStore((s) => s.selectedWorktree === wt.path);
   const status = useStore((s) => s.status[wt.path]);
@@ -350,6 +389,7 @@ function WorktreeRow({ p, wt }: { p: Project; wt: Worktree }) {
           )}
         </span>
       </div>
+      {!wt.noGit && <ForgeLine path={wt.path} />}
       {sessions.map((x) => (
         <SessionRow key={x.id} x={x} group={wt.path} active={x.id === activeId} />
       ))}
@@ -375,7 +415,10 @@ function ProjectBlock({ p }: { p: Project }) {
         className="row project-row"
         onClick={() => toggleCollapsed(p.id)}
         onContextMenu={(e) =>
-          openMenu(e, isGit ? [{ label: t("cleanup.menu"), run: () => useStore.setState({ showCleanup: p.id }) }] : [])
+          openMenu(e, [
+            ...(isGit ? [{ label: t("cleanup.menu"), run: () => useStore.setState({ showCleanup: p.id }) }] : []),
+            { label: t("integrations.menu"), run: () => useStore.setState({ showIntegrations: true }) },
+          ])
         }
         title={p.path}
       >

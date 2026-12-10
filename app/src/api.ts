@@ -165,6 +165,49 @@ export interface Cleanup {
   candidates: { path: string; branch: string }[];
 }
 
+/** A configured Gitea host; the token itself never reaches the web view. */
+export interface GiteaHost {
+  url: string;
+  tokenSet: boolean;
+}
+
+export interface Integrations {
+  gitea: GiteaHost[];
+}
+
+/** Pull request of a worktree's branch on its Gitea host (`src-tauri/src/integrations/gitea.rs`). */
+export interface PullInfo {
+  number: number;
+  title: string;
+  state: "open" | "merged" | "closed";
+  draft: boolean;
+  url: string;
+  review: "approved" | "changesRequested" | "pending";
+  /** Submitted reviews. */
+  reviews: number;
+  /** Comments made in reviews. */
+  reviewComments: number;
+}
+
+export type CiState = "success" | "pending" | "failure" | "error";
+
+/** Combined commit status of the branch head. */
+export interface CiInfo {
+  state: CiState;
+  url: string | null;
+  checks: { name: string; state: CiState }[];
+  sha: string;
+}
+
+export interface ForgeInfo {
+  host: string;
+  /** `owner/repo`. */
+  repo: string;
+  branch: string;
+  pr: PullInfo | null;
+  ci: CiInfo | null;
+}
+
 export type DaemonEvent =
   | { type: "created" | "updated"; session: SessionInfo }
   | { type: "exited"; id: number; code: number | null }
@@ -258,6 +301,15 @@ export const api = {
   webNavigate: (id: string, url: string) => invoke<void>("web_navigate", { id, url }),
   webHistory: (id: string, action: "back" | "forward" | "reload") => invoke<void>("web_history", { id, action }),
   webClose: (id: string) => invoke<void>("web_close", { id }),
+  // Opt-in integrations (see src-tauri/src/integrations/).
+  integrationsList: () => invoke<Integrations>("integrations_list"),
+  giteaSaveHost: (url: string, token: string | null) => invoke<GiteaHost>("gitea_save_host", { url, token }),
+  giteaRemoveHost: (url: string) => invoke<void>("gitea_remove_host", { url }),
+  /** Login the stored token belongs to. */
+  giteaTest: (url: string) => invoke<string>("gitea_test", { url }),
+  /** Pull request and CI of the branch; null if the worktree's origin is on no configured host. */
+  giteaWorktree: (path: string, branch: string, fresh: boolean) =>
+    invoke<ForgeInfo | null>("gitea_worktree", { path, branch, fresh }),
 };
 
 /** Window coordinates in CSS pixels. */

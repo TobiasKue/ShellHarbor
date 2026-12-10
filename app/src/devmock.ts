@@ -2,7 +2,7 @@
 // (`npm run dev:web`, then open http://localhost:1420). Never used inside Tauri.
 
 import { mockIPC, mockWindows } from "@tauri-apps/api/mocks";
-import type { Change, Entry, SessionInfo } from "./api";
+import type { Change, CiInfo, CiState, Entry, ForgeInfo, PullInfo, SessionInfo } from "./api";
 
 const ROOT = "/Users/dev/projects/acme-web";
 const WT2 = "/Users/dev/projects/acme-web.worktrees/feature-checkout";
@@ -236,6 +236,59 @@ const status: Record<string, object> = {
 
 const reviewed = new Set<string>(["package.json"]);
 
+// Gitea integration: one configured host with pull requests and CI for the acme-web worktrees.
+const GITEA = "https://git.example.com";
+const giteaHosts = [{ url: GITEA, tokenSet: true }];
+const pull = (number: number, title: string, more: Partial<PullInfo>): PullInfo => ({
+  number,
+  title,
+  state: "open",
+  draft: false,
+  url: `${GITEA}/acme/web/pulls/${number}`,
+  review: "pending",
+  reviews: 0,
+  reviewComments: 0,
+  ...more,
+});
+const ci = (state: CiState, checks: [string, CiState][]): CiInfo => ({
+  state,
+  url: `${GITEA}/acme/web/actions/runs/42`,
+  checks: checks.map(([name, s]) => ({ name, state: s })),
+  sha: "3f2a9c1d0e",
+});
+const forge: Record<string, ForgeInfo> = {
+  [ROOT]: {
+    host: GITEA,
+    repo: "acme/web",
+    branch: "main",
+    pr: null,
+    ci: ci("success", [
+      ["ci/build", "success"],
+      ["ci/test", "success"],
+    ]),
+  },
+  [WT2]: {
+    host: GITEA,
+    repo: "acme/web",
+    branch: "feature/checkout",
+    pr: pull(12, "Checkout: validate the address form", { review: "approved", reviews: 2, reviewComments: 3 }),
+    ci: ci("pending", [
+      ["ci/build", "success"],
+      ["ci/test", "pending"],
+    ]),
+  },
+  [WT3]: {
+    host: GITEA,
+    repo: "acme/web",
+    branch: "fix/session-expiry",
+    pr: pull(15, "Fix session expiry after sleep", { review: "changesRequested", reviews: 1, reviewComments: 4 }),
+    ci: ci("failure", [
+      ["ci/build", "success"],
+      ["ci/test", "failure"],
+    ]),
+  },
+};
+
 export function installDevMock() {
   // Web.tsx falls back to iframes (no native webviews in a plain browser).
   (window as { __HARBOR_MOCK__?: boolean }).__HARBOR_MOCK__ = true;
@@ -457,6 +510,24 @@ export function installDevMock() {
           ];
         case "suggest_worktree_path":
           return `/Users/dev/projects/acme-web.worktrees/${String(args.branch).replace(/\//g, "-")}`;
+        case "integrations_list":
+          return { gitea: giteaHosts };
+        case "gitea_save_host": {
+          const url = String(args.url).replace(/\/+$/, "");
+          const h = giteaHosts.find((x) => x.url === url) ?? { url, tokenSet: false };
+          if (!giteaHosts.includes(h)) giteaHosts.push(h);
+          if (args.token) h.tokenSet = true;
+          return h;
+        }
+        case "gitea_remove_host": {
+          const i = giteaHosts.findIndex((x) => x.url === args.url);
+          if (i >= 0) giteaHosts.splice(i, 1);
+          return null;
+        }
+        case "gitea_test":
+          return "demo";
+        case "gitea_worktree":
+          return giteaHosts.length ? (forge[args.path] ?? null) : null;
         case "plugin:dialog|ask":
         case "plugin:dialog|confirm":
           return true;
