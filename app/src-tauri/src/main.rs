@@ -9,8 +9,10 @@ mod dropped;
 mod files;
 mod git;
 mod integrations;
+mod migration;
 mod ports;
 mod projects;
+mod repo_settings;
 mod reviews;
 mod snapshot;
 mod subagents;
@@ -481,8 +483,13 @@ fn main() {
             // Created here instead of from the config; the Web Inspector is a debug-build tool.
             // Further windows are restored by the page of "main" (see app/src/windows.ts).
             windows::open(app.handle(), Some("main".into()))?;
+            // Project settings and review marks moved into the repositories (`.shellharbor/`).
+            let report = migration::run(&harbor_protocol::state_dir(), &migration::today());
+            if report != migration::Report::default() {
+                eprintln!("shellharbor: moved settings into .shellharbor/: {report:?}");
+            }
             app.manage(ProjectStore::load(harbor_protocol::state_dir().join("projects.json")));
-            app.manage(ReviewStore::load(harbor_protocol::state_dir().join("reviews.json")));
+            app.manage(ReviewStore::default());
             app.manage(std::sync::Arc::new(integrations::Integrations::load(
                 harbor_protocol::state_dir().join("integrations.json"),
             )));

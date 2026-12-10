@@ -201,11 +201,14 @@ export function needsReview(scope: ReviewScope | undefined, rel: string): boolea
 }
 
 /** One entry per file; prefers the view that shows the most (working tree over index). */
+/** Review marks of a worktree (see `repo_settings.rs`); marking files changes it, so it never needs a review itself. */
+export const REVIEW_MARKS_FILE = ".shellharbor/reviews.json";
+
 export function reviewChanges(changes: Change[], scope: ReviewScope | undefined): Change[] {
   const rank: Record<Change["area"], number> = { conflict: 0, base: 1, unstaged: 2, untracked: 3, staged: 4 };
   const byRel = new Map<string, Change>();
   for (const c of changes) {
-    if (!needsReview(scope, c.rel)) continue;
+    if (c.rel === REVIEW_MARKS_FILE || !needsReview(scope, c.rel)) continue;
     const prev = byRel.get(c.rel);
     if (!prev || rank[c.area] < rank[prev.area]) byRel.set(c.rel, c);
   }

@@ -39,7 +39,7 @@ import { appCombo } from "./lib/keys";
 import { trackBadge } from "./notify";
 import { fileLinkCandidates } from "./lib/cwd";
 import { api } from "./api";
-import { openFile, useFiles } from "./files";
+import { openFile, reloadProjectSettings, useFiles } from "./files";
 import { anyDirty } from "./docs";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { shownTabs } from "./lib/windows";
@@ -344,6 +344,7 @@ export function App() {
     const onFocus = () => {
       const s = useStore.getState();
       s.projects.forEach((p) => void refreshWorktrees(p));
+      void reloadProjectSettings();
       const sel = s.selectedWorktree;
       const id = sel ? s.activeSession[sel] : undefined;
       if (id !== undefined) useStore.setState((st) => ({ bell: { ...st.bell, [id]: false } }));

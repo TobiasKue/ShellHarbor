@@ -1,7 +1,7 @@
 // "New worktree from Jira ticket": search issues (own open ones first), pick one, adjust the
 // proposed branch, then create the worktree with the same git helpers as the new-worktree dialog.
-// Optionally saves the ticket as `.shellharbor/ticket-<KEY>.md` in the new worktree (excluded from
-// git) and starts Claude Code there with a prompt naming the ticket.
+// Optionally saves the ticket as `.shellharbor/ticket-<KEY>.md` in the new worktree (committing it
+// is up to the user) and starts Claude Code there with a prompt naming the ticket.
 import { useEffect, useRef, useState } from "react";
 import { api, errorText } from "./api";
 import { jiraApi, jiraReady, useJira } from "./jira";

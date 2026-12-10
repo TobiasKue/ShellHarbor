@@ -64,7 +64,9 @@ stop them; the next start reattaches with the full scrollback.
   visits them like Claude sessions. A small tag in the sidebar says which agent it is.
 * **Saved commands per project** (▶ next to the project, or "Edit Saved Commands" in the palette):
   name a shell command such as `npm test` once and run it from the palette in a new terminal tab
-  of the selected worktree. Stored in ShellHarbor's state, not in the repository.
+  of the selected worktree. Stored with the review scope in `.shellharbor/project.json` in the
+  repository, review marks in `.shellharbor/reviews.json` of each worktree; commit them to share
+  them with your team, or ignore the folder yourself.
 * **Dev servers.** A local URL printed in a terminal (`http://localhost:5173` from Vite, Next,
   `ng serve`, ASP.NET, Django …) appears as a chip next to the terminal while the server runs; a
   click opens it in a browser tab of the worktree. The command palette lists which port belongs to
@@ -196,6 +198,8 @@ On Linux: `harbor-daemon stop`, then `sudo apt remove shellharbor` (or delete th
 
 On Windows: uninstall ShellHarbor under *Settings → Apps* (this stops the background service),
 then delete `%LOCALAPPDATA%\ShellHarbor` and `%LOCALAPPDATA%\dev.shellharbor.app`.
+
+Settings in your repositories (`.shellharbor/` folders) stay; delete them there if you do not keep them.
 
 ## Development
 

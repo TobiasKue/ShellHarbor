@@ -11,7 +11,7 @@ use serde::de::DeserializeOwned;
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
 use std::collections::{HashMap, HashSet};
-use std::path::{Path, PathBuf};
+use std::path::Path;
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 use tauri::State;
@@ -24,8 +24,8 @@ const PROJECTS_TTL: Duration = Duration::from_secs(10 * 60);
 const MAX_PAGES: usize = 20;
 /// Fields read for chips and search results.
 const ISSUE_FIELDS: &str = "summary,status,issuetype,priority,assignee";
-/// Folder in a worktree for files ShellHarbor writes there (excluded from git).
-pub const TICKET_DIR: &str = ".shellharbor";
+/// Folder in a worktree for files ShellHarbor writes there (see `repo_settings.rs`).
+pub const TICKET_DIR: &str = crate::repo_settings::DIR;
 
 // ---------- sites, credentials ----------
 
@@ -580,7 +580,7 @@ pub fn ticket_markdown(issue: &Issue, description: &str) -> String {
         description.trim()
     };
     format!(
-        "# {}: {}\n\n{}\n\n{}\n\n## Description\n\n{}\n\n<!-- Written by ShellHarbor from Jira; not committed (.shellharbor/ is in .git/info/exclude). -->\n",
+        "# {}: {}\n\n{}\n\n{}\n\n## Description\n\n{}\n\n<!-- Written by ShellHarbor from Jira. -->\n",
         issue.key,
         issue.summary,
         issue.url,
@@ -589,49 +589,14 @@ pub fn ticket_markdown(issue: &Issue, description: &str) -> String {
     )
 }
 
-/// `info/exclude` with `.shellharbor/` added; `None` if it is already excluded.
-pub fn with_exclude(existing: &str) -> Option<String> {
-    let line = format!("{TICKET_DIR}/");
-    if existing
-        .lines()
-        .map(str::trim)
-        .any(|l| l == line || l == format!("/{line}") || l == TICKET_DIR || l == format!("/{TICKET_DIR}"))
-    {
-        return None;
-    }
-    let mut out = existing.to_string();
-    if !out.is_empty() && !out.ends_with('\n') {
-        out.push('\n');
-    }
-    out.push_str(&format!(
-        "# Files ShellHarbor writes into worktrees (Jira tickets); do not commit.\n{line}\n"
-    ));
-    Some(out)
-}
-
-/// Writes `.shellharbor/ticket-<key>.md` into a worktree and excludes `.shellharbor/` in the
-/// repository's `info/exclude` (shared by all its worktrees), never in a tracked file.
+/// Writes `.shellharbor/ticket-<key>.md` into a worktree. Whether it is committed is up to the
+/// user: no `.gitignore` or `info/exclude` entry is written.
 fn write_ticket_file(worktree: &Path, key: &str, content: &str) -> R<String> {
     if !is_issue_key(key) {
         return Err(format!("Not an issue key: {key}"));
     }
     if !worktree.is_absolute() || !worktree.is_dir() {
         return Err("The worktree folder does not exist".into());
-    }
-    let wt = worktree.to_string_lossy().to_string();
-    let common = crate::git::git(&wt, &["rev-parse", "--git-common-dir"])?;
-    let common = PathBuf::from(common.trim());
-    let common = if common.is_absolute() {
-        common
-    } else {
-        worktree.join(common)
-    };
-    let info = common.join("info");
-    std::fs::create_dir_all(&info).map_err(|e| format!("{}: {e}", info.display()))?;
-    let exclude = info.join("exclude");
-    let existing = std::fs::read_to_string(&exclude).unwrap_or_default();
-    if let Some(updated) = with_exclude(&existing) {
-        std::fs::write(&exclude, updated).map_err(|e| format!("{}: {e}", exclude.display()))?;
     }
     let dir = worktree.join(TICKET_DIR);
     std::fs::create_dir_all(&dir).map_err(|e| format!("{}: {e}", dir.display()))?;
@@ -1369,18 +1334,6 @@ mod tests {
     }
 
     #[test]
-    fn excludes_the_ticket_folder_once() {
-        assert_eq!(
-            with_exclude("").as_deref(),
-            Some("# Files ShellHarbor writes into worktrees (Jira tickets); do not commit.\n.shellharbor/\n")
-        );
-        let added = with_exclude("*.log").unwrap();
-        assert!(added.starts_with("*.log\n# Files"));
-        assert_eq!(with_exclude(&added), None);
-        assert_eq!(with_exclude("/.shellharbor\n"), None);
-    }
-
-    #[test]
     fn writes_the_ticket_file_into_a_linked_worktree() {
         let dir = tempfile::tempdir().unwrap();
         let repo = dir.path().join("repo");
@@ -1397,16 +1350,18 @@ mod tests {
         let rel = write_ticket_file(&wt, "DEMO-12", "# hi\n").unwrap();
         assert_eq!(rel, ".shellharbor/ticket-DEMO-12.md");
         assert_eq!(std::fs::read_to_string(wt.join(&rel)).unwrap(), "# hi\n");
-        let exclude = std::fs::read_to_string(repo.join(".git/info/exclude")).unwrap();
-        assert_eq!(exclude.matches(".shellharbor/").count(), 1);
-        // Ignored by git, nothing tracked was touched.
-        let status = crate::git::git(&wt.to_string_lossy(), &["status", "--porcelain"]).unwrap();
-        assert_eq!(status.trim(), "");
+        // Nothing is excluded from git: the user decides whether to commit the folder.
+        assert!(
+            !repo.join(".git/info/exclude").exists()
+                || !std::fs::read_to_string(repo.join(".git/info/exclude"))
+                    .unwrap()
+                    .contains(".shellharbor")
+        );
         assert!(!wt.join(".gitignore").exists());
-        // Again: the exclude line is not repeated.
+        let status = crate::git::git(&wt.to_string_lossy(), &["status", "--porcelain"]).unwrap();
+        assert_eq!(status.trim(), "?? .shellharbor/");
         write_ticket_file(&wt, "DEMO-12", "# again\n").unwrap();
-        let exclude = std::fs::read_to_string(repo.join(".git/info/exclude")).unwrap();
-        assert_eq!(exclude.matches(".shellharbor/").count(), 1);
+        assert_eq!(std::fs::read_to_string(wt.join(&rel)).unwrap(), "# again\n");
 
         assert!(write_ticket_file(&wt, "../x", "").is_err());
         assert!(write_ticket_file(Path::new("relative"), "DEMO-1", "").is_err());

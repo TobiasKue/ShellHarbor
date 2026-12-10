@@ -74,17 +74,44 @@ the daemon stays the single source of truth for which terminals exist and where 
 
 macOS `~/Library/Application Support/ShellHarbor/`, Linux `$XDG_STATE_HOME/shellharbor/` (default
 `~/.local/state/shellharbor/`), Windows `%LOCALAPPDATA%\ShellHarbor\`, or `$HARBOR_STATE_DIR`. On Linux the XDG *state* home is used rather
-than the data home: everything here is local runtime state (socket, log, open projects, review
-marks), not documents to keep or sync.
+than the data home: everything here is local runtime state (socket, log, open projects), not
+documents to keep or sync.
 
 | File | Content |
 |---|---|
 | `daemon.sock` (not on Windows), `daemon.lock`, `daemon.log` | Daemon |
-| `projects.json` | Open projects and their review scope |
-| `reviews.json` | Per worktree and file: content fingerprint at review time |
+| `projects.json` | Open projects: id, name, path, worktree order |
+| `projects.json.bak-<date>`, `reviews.json.bak-<date>` | Backups from moving settings into the repositories (see below) |
 | `integrations.json` | Configured Gitea hosts (base URLs) and Jira Cloud sites (site URL, account e-mail, account id). Tokens are in the OS credential store, not here |
 
 UI layout (selection, tabs, panel sizes, open files) lives in the web view's `localStorage`.
+
+## Files in the repository (`.shellharbor/`)
+
+Settings that belong to a project live in the repository, like `.vs/` or `.idea/`, and are meant to
+be committed. ShellHarbor writes no `.gitignore` or `.git/info/exclude` entry; whether the folder is
+committed or ignored is the user's choice. Code: `app/src-tauri/src/repo_settings.rs`.
+
+| File | Where | Content |
+|---|---|---|
+| `project.json` | Main worktree (the project's path) | `{ "version": 1, "review": {mode, templates, patterns}, "commands": [{name, command}], "automation": null }`; `automation` is reserved and kept as it is |
+| `reviews.json` | Every worktree | `{ "version": 1, "files": { "<relative path>": "<fingerprint>" } }` |
+| `ticket-<KEY>.md` | A worktree created from a Jira ticket | The ticket's summary, details and description |
+
+Rules: pretty-printed JSON with a fixed key order (sorted file keys) and a trailing newline, written
+atomically and only when the user changes something; no absolute paths, user names or tokens.
+Nothing is created for a project without settings. A missing file means defaults; a file that is not
+valid JSON or has another `version` gives defaults plus a warning (⚠ next to the project) and is
+never overwritten: saving fails until it is fixed or deleted. There is no file watcher; the app
+re-reads `project.json` on window focus (and review marks with the worktree's git state). The review
+marks file itself never needs a review.
+
+**Migration** (`migration.rs`, on every start, a no-op once done): review scope and commands still in
+`projects.json` go into `.shellharbor/project.json` of projects that have none yet (an existing
+file wins), marks in the old `reviews.json` (keyed by absolute worktree path) go into each existing
+worktree's `reviews.json` (marks already there win; marks of removed worktrees are dropped). The
+state files are first copied to `<name>.bak-<YYYY-MM-DD>`; entries that cannot be written (folder
+missing, broken file) stay in the state and are tried again on the next start.
 
 ## Several windows
 
@@ -137,5 +164,5 @@ app is focused; a bell cleared in one window is cleared in all.
 | Gitea review comments | Review tab: line comments of the submitted reviews, grouped by file and line; outdated = made on another commit and the line differs in the PR head (`git show <head>:<path>`, if available locally); "Send to Claude" types `file:line (author): comment` as a bracketed paste, never Enter | Read only; the user decides what Claude gets |
 | Clean-up via pull requests | A clean worktree whose branch is not merged for git also counts when its pull request (the one the sidebar shows) is merged and the local tip is that PR's head or an ancestor; its branch is deleted with `-D` only while it still points to the checked commit | Catches squash and rebase merges without losing later local commits |
 | Gitea state | Pull request of the branch from the 50 most recently updated pulls (open first, same repository only); review state from each reviewer's latest non-dismissed approval or change request; combined status of the PR head, else of the branch's upstream commit. The UI polls (`app/src/integrations.ts`) every 60 s for expanded projects, on focus and after a push or fetch seen in the git status, doubling the interval per error up to 15 min; Rust caches answers for 20 s so several windows share them | Gentle on the server, no webhooks or listening sockets needed |
-| Jira Cloud | `integrations/jira.rs`: REST API v3 with Basic auth (e-mail + API token), only `https://<name>.atlassian.net`. The issue key comes from the branch name (`feature/ABC-123-x`, `claude/abc-123` → `ABC-123`) and counts only if its project exists on the site (project keys cached 10 min); branch names without a key-like part cause no request. Chip polled like the Gitea state (`app/src/jira.ts`). Writes (transitions, comments) only on explicit action or a caller's request; ADF ↔ Markdown in `jira_adf.rs`. *New worktree from ticket* writes `.shellharbor/ticket-<KEY>.md` into the new worktree and excludes `.shellharbor/` via the common dir's `info/exclude` | No false chips from branch names like `release-2024-01`; nothing committed into the user's repository |
+| Jira Cloud | `integrations/jira.rs`: REST API v3 with Basic auth (e-mail + API token), only `https://<name>.atlassian.net`. The issue key comes from the branch name (`feature/ABC-123-x`, `claude/abc-123` → `ABC-123`) and counts only if its project exists on the site (project keys cached 10 min); branch names without a key-like part cause no request. Chip polled like the Gitea state (`app/src/jira.ts`). Writes (transitions, comments) only on explicit action or a caller's request; ADF ↔ Markdown in `jira_adf.rs`. *New worktree from ticket* writes `.shellharbor/ticket-<KEY>.md` into the new worktree, without any ignore entry | No false chips from branch names like `release-2024-01`; the user decides what is committed |
 | Shortcuts | ⌘ on macOS, Ctrl+Shift on Linux/Windows (⌘⇧ → Ctrl+Shift+Alt); one helper `app/src/lib/keys.ts`; texts are written with ⌘ and converted at runtime | Ctrl alone belongs to the shell |

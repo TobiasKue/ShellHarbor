@@ -38,8 +38,19 @@ All notable changes to this project are documented here. The format follows
   menu moves it to another status after a confirmation.
 - New worktree from Jira ticket (command palette, a project's context menu): search tickets (your
   open ones first), adjust the proposed branch `feature/<KEY>-<summary>`, and optionally save the
-  ticket as `.shellharbor/ticket-<KEY>.md` in the new worktree (excluded via `.git/info/exclude`)
-  and start Claude Code there with the ticket.
+  ticket as `.shellharbor/ticket-<KEY>.md` in the new worktree and start Claude Code there with
+  the ticket.
+
+### Changed
+
+- Project settings move into the repository, into a `.shellharbor/` folder meant to be committed:
+  review scope and saved commands in `.shellharbor/project.json` of the main worktree, review marks
+  per worktree in `<worktree>/.shellharbor/reviews.json` (relative paths and content fingerprints
+  only). The app state keeps only the list of projects and the worktree order. On the first start
+  existing settings and marks are moved there once; `projects.json` and `reviews.json` are backed up
+  as `*.bak-<date>` in the state folder, and projects without settings get no folder. ShellHarbor
+  adds nothing to `.gitignore` or `.git/info/exclude`; a file that cannot be read is shown with a
+  warning and never overwritten. Changes on disk (a checkout, an edit) are picked up on window focus.
 
 ### Fixed
 

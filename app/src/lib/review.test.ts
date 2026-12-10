@@ -1,6 +1,14 @@
 import { describe, expect, it } from "vitest";
 import type { Change, ReviewScope } from "../api";
-import { detectTemplates, matchPattern, needsReview, reviewChanges, togglePattern, toggleTemplate } from "./review";
+import {
+  REVIEW_MARKS_FILE,
+  detectTemplates,
+  matchPattern,
+  needsReview,
+  reviewChanges,
+  togglePattern,
+  toggleTemplate,
+} from "./review";
 
 const c = (rel: string, area: Change["area"]): Change => ({ rel, orig: null, code: "M", area });
 const scope = (mode: ReviewScope["mode"], patterns: string[], templates: string[] = []): ReviewScope => ({
@@ -79,5 +87,15 @@ describe("review scope", () => {
     expect(detectTemplates(["App.slnx", "web/angular.json", "web/package.json", "README.md"]).sort()).toEqual(
       ["angular", "dotnet", "node"].sort(),
     );
+  });
+});
+
+describe("review marks file", () => {
+  it("never needs a review itself", () => {
+    const list = reviewChanges(
+      [c(REVIEW_MARKS_FILE, "untracked"), c(".shellharbor/project.json", "unstaged")],
+      undefined,
+    );
+    expect(list.map((x) => x.rel)).toEqual([".shellharbor/project.json"]);
   });
 });

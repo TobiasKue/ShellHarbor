@@ -70,6 +70,8 @@ export const de = {
   "sidebar.devServer": "{url} im Browser-Tab öffnen",
   "sidebar.devServers": "Dev-Server:",
   "sidebar.newWorktree": "Neuer Worktree (⌘N)",
+  "sidebar.settingsWarning":
+    "Projekteinstellungen nicht lesbar, es gelten Standardwerte; ShellHarbor überschreibt die Datei nicht: {error}",
   "sidebar.commands": "Gespeicherte Befehle",
   "sidebar.removeProjectTitle": "Projekt aus Liste entfernen",
   "sidebar.shortcuts":
@@ -94,7 +96,7 @@ export const de = {
   // ---------- saved commands ----------
   "commands.title": "Gespeicherte Befehle – {project}",
   "commands.hint":
-    "Laufen aus der Befehlspalette (⌘⇧P) in einem neuen Terminal-Tab des gewählten Worktrees. Gespeichert in ShellHarbor, nicht im Repository.",
+    "Laufen aus der Befehlspalette (⌘⇧P) in einem neuen Terminal-Tab des gewählten Worktrees. Gespeichert im Repository in .shellharbor/project.json.",
   "commands.name": "Name",
   "commands.command": "Befehl, z. B. npm test",
   "commands.add": "+ Befehl",
@@ -486,7 +488,7 @@ export const de = {
   "jira.noSite": "Füge zuerst unter Integrationen eine Jira-Cloud-Site mit Token hinzu.",
   "jira.branch": "Branch",
   "jira.fromBase": "Zweigt von {base} ab.",
-  "jira.saveTicket": "Ticket als {path} ablegen (wird nicht committet)",
+  "jira.saveTicket": "Ticket als {path} ablegen",
   "jira.startClaude": "Claude Code mit dem Ticket starten",
   "jira.otherTicket": "Anderes Ticket",
   "jira.create": "Worktree anlegen",
