@@ -11,6 +11,8 @@ import { native, newWindow } from "./windows";
 import { liveServers, openDevServer, useDevServers } from "./devservers";
 import { devUrlLabel } from "./lib/devserver";
 import { canShowChanges, showSessionChanges } from "./sessionChanges";
+import { jiraReady } from "./jira";
+import { openTicketWorktree } from "./TicketWorktreeDialog";
 import {
   activateSession,
   allWorktrees,
@@ -97,6 +99,13 @@ function gotoItems(): Item[] {
       label: t("cleanup.menu"),
       detail: sel.project.name,
       run: () => useStore.setState({ showCleanup: sel.project.id }),
+    });
+  if (sel && !sel.wt.noGit && jiraReady())
+    items.push({
+      id: "cmd:jira-worktree",
+      label: t("jira.newWorktree"),
+      detail: sel.project.name,
+      run: () => openTicketWorktree(sel.project.id),
     });
   items.push({
     id: "cmd:integrations",

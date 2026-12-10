@@ -4,6 +4,7 @@ import { ask } from "@tauri-apps/plugin-dialog";
 import { useEffect, useState } from "react";
 import { api, errorText, type GiteaHost } from "./api";
 import { reloadIntegrations } from "./integrations";
+import { JiraSettings } from "./JiraSettings";
 import { useStore } from "./store";
 import { t } from "./i18n";
 
@@ -85,6 +86,7 @@ export function IntegrationsDialog() {
       >
         <h2>{t("integrations.title")}</h2>
         <p className="commands-hint">{t("integrations.intro")}</p>
+        <JiraSettings />
         <h3 className="integrations-head">{t("integrations.gitea")}</h3>
         {!hosts ? (
           <p className="empty-hint">{t("common.loading")}</p>

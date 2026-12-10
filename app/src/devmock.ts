@@ -3,6 +3,7 @@
 
 import { mockIPC, mockWindows } from "@tauri-apps/api/mocks";
 import type { Change, CiInfo, CiState, Entry, ForgeInfo, PullInfo, SessionInfo } from "./api";
+import { jiraMock } from "./devmockJira";
 
 const ROOT = "/Users/dev/projects/acme-web";
 const WT2 = "/Users/dev/projects/acme-web.worktrees/feature-checkout";
@@ -296,6 +297,7 @@ export function installDevMock() {
   mockIPC(
     (cmd, a) => {
       const args = (a ?? {}) as Record<string, any>;
+      if (cmd.startsWith("jira_")) return jiraMock(cmd, args) ?? null;
       switch (cmd) {
         case "list_projects":
           return [project, apiProject];

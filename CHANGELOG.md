@@ -17,6 +17,15 @@ All notable changes to this project are documented here. The format follows
   review state, review comments and checks, a click opens the page in a browser tab of the
   worktree. Polled every minute, on focus and after a push or fetch, with backoff on errors;
   notifications when CI turns red or a pull request gets a review or a change request.
+- Jira Cloud (opt-in): add a site (`https://<name>.atlassian.net`) with your account e-mail and an
+  API token under *Integrations*. A worktree whose branch names a ticket (`feature/ABC-123-…`,
+  `claude/abc-123`) shows its key, status colour and summary on the line under its name; the
+  tooltip lists assignee, type and priority, a click opens the ticket in a browser tab, the context
+  menu moves it to another status after a confirmation.
+- New worktree from Jira ticket (command palette, a project's context menu): search tickets (your
+  open ones first), adjust the proposed branch `feature/<KEY>-<summary>`, and optionally save the
+  ticket as `.shellharbor/ticket-<KEY>.md` in the new worktree (excluded via `.git/info/exclude`)
+  and start Claude Code there with the ticket.
 
 ### Fixed
 
