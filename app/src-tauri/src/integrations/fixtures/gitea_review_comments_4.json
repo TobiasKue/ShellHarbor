@@ -1,0 +1,53 @@
+[
+  {
+    "id": 42,
+    "body": "And reset the error state afterwards.",
+    "user": { "id": 4, "login": "dave" },
+    "resolver": null,
+    "pull_request_review_id": 4,
+    "created_at": "2026-12-09T08:11:00Z",
+    "updated_at": "2026-12-09T08:11:00Z",
+    "path": "src/checkout/form.tsx",
+    "commit_id": "1111111111111111111111111111111111111111",
+    "original_commit_id": "1111111111111111111111111111111111111111",
+    "diff_hunk": "@@ -5,2 +5,3 @@\n export function Form() {\n+  const ok = validate(address);",
+    "position": 7,
+    "original_position": 0,
+    "html_url": "https://git.example.com/acme/web/pulls/12/files#issuecomment-42",
+    "pull_request_url": "https://git.example.com/acme/web/pulls/12"
+  },
+  {
+    "id": 41,
+    "body": "Use the shared validator here.\n",
+    "user": { "id": 4, "login": "dave" },
+    "resolver": null,
+    "pull_request_review_id": 4,
+    "created_at": "2026-12-09T08:10:00Z",
+    "updated_at": "2026-12-09T08:10:00Z",
+    "path": "src/checkout/form.tsx",
+    "commit_id": "1111111111111111111111111111111111111111",
+    "original_commit_id": "1111111111111111111111111111111111111111",
+    "diff_hunk": "@@ -5,2 +5,3 @@\n export function Form() {\n+  const ok = validate(address);",
+    "position": 7,
+    "original_position": 0,
+    "html_url": "https://git.example.com/acme/web/pulls/12/files#issuecomment-41",
+    "pull_request_url": "https://git.example.com/acme/web/pulls/12"
+  },
+  {
+    "id": 43,
+    "body": "Keep this section in the README.",
+    "user": { "id": 4, "login": "dave" },
+    "resolver": { "id": 2, "login": "alice" },
+    "pull_request_review_id": 4,
+    "created_at": "2026-12-09T08:12:00Z",
+    "updated_at": "2026-12-09T08:12:00Z",
+    "path": "README.md",
+    "commit_id": "1111111111111111111111111111111111111111",
+    "original_commit_id": "1111111111111111111111111111111111111111",
+    "diff_hunk": "@@ -3,3 +3,2 @@\n ## Setup\n-Run the installer.",
+    "position": 0,
+    "original_position": 5,
+    "html_url": "https://git.example.com/acme/web/pulls/12/files#issuecomment-43",
+    "pull_request_url": "https://git.example.com/acme/web/pulls/12"
+  }
+]

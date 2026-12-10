@@ -317,6 +317,13 @@ body.resizing-col {
 .forge-closed {
   color: var(--exited);
 }
+.forge-create {
+  color: var(--text-dim);
+  border-style: dashed;
+}
+.forge-create:hover {
+  color: var(--accent);
+}
 .forge-review-approved {
   color: var(--ok);
 }
@@ -1264,6 +1271,87 @@ body.is-resizing .editor-host {
   font-size: 11px;
   color: var(--text-faint);
   line-height: 1.4;
+}
+.cleanup-pr {
+  margin-left: 6px;
+  padding: 0 5px;
+  border: 1px solid #c49bff;
+  border-radius: 8px;
+  color: #c49bff;
+  font-size: 10.5px;
+}
+.pr-dialog {
+  width: min(560px, 92vw);
+}
+.pr-intro {
+  margin: 0;
+  font-size: 12px;
+  color: var(--text-dim);
+}
+.modal textarea {
+  font: inherit;
+  font-size: 13px;
+  color: var(--text);
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 6px 8px;
+  resize: vertical;
+  user-select: text;
+  -webkit-user-select: text;
+}
+.modal textarea:focus {
+  outline: none;
+  border-color: var(--accent);
+}
+.pr-comments .group-head {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.pr-comments-title {
+  cursor: pointer;
+}
+.pr-comments-title:hover {
+  color: var(--accent);
+}
+.pr-comments-actions {
+  margin-left: auto;
+  display: flex;
+  gap: 4px;
+  opacity: 1;
+}
+.pr-send {
+  padding: 1px 8px;
+  font-size: 11px;
+}
+.pr-comment {
+  height: 22px;
+  padding-left: 12px;
+  font-size: 11.5px;
+  color: var(--text-dim);
+}
+.pr-comment-body {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.pr-comment-author {
+  color: var(--text);
+}
+.pr-comment.is-outdated,
+.pr-comment.is-resolved {
+  opacity: 0.55;
+}
+.pr-tag {
+  flex: none;
+  padding: 0 4px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  font-size: 10px;
+  color: var(--text-faint);
 }
 .search-bar {
   display: flex;

@@ -374,16 +374,11 @@ async fn changes_since(path: String, tree: String) -> R<ChangeList> {
     .await
 }
 
-/// Linked worktrees without local changes whose branch is merged into the default branch.
+/// `git branch -d`; `-D` only for a branch merged through a pull request that still points to
+/// the checked commit `tip`.
 #[tauri::command]
-async fn merged_worktrees(repo: String) -> R<cleanup::Cleanup> {
-    blocking(move || cleanup::merged_worktrees(&repo)).await
-}
-
-/// `git branch -d` (never `-D`).
-#[tauri::command]
-async fn delete_branch(repo: String, branch: String) -> R<()> {
-    blocking(move || cleanup::delete_branch(&repo, &branch)).await
+async fn delete_branch(repo: String, branch: String, tip: Option<String>) -> R<()> {
+    blocking(move || cleanup::delete_branch(&repo, &branch, tip.as_deref())).await
 }
 
 /// Claude Code sessions (via SessionPulse status files) in the terminals with these shell pids.
@@ -540,7 +535,6 @@ fn main() {
             git_commit,
             session_snapshot,
             changes_since,
-            merged_worktrees,
             delete_branch,
             quit_app,
             windows::open_window,
@@ -559,6 +553,10 @@ fn main() {
             integrations::gitea_remove_host,
             integrations::gitea_test,
             integrations::gitea_worktree,
+            integrations::pulls::commands::gitea_pr_prepare,
+            integrations::pulls::commands::create_pull_request,
+            integrations::pulls::commands::gitea_review_comments,
+            integrations::pulls::commands::merged_worktrees,
         ])
         .run(tauri::generate_context!())
         .expect("error while starting ShellHarbor");

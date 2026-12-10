@@ -56,6 +56,7 @@ export interface State extends Persisted {
   showCommands: string | null; // project id whose saved commands are edited
   showCleanup: string | null; // project id of the "clean up merged worktrees" dialog
   showIntegrations: boolean; // the "Integrations" dialog (Gitea hosts and tokens)
+  showCreatePr: string | null; // worktree path of the "push and create pull request" dialog
   palette: "files" | "goto" | null;
   termSearch: number | null; // session with open search bar
   restorable: SavedSession[] | null; // sessions from before a daemon restart
@@ -85,6 +86,7 @@ export const useStore = create<State>(() => ({
   showCommands: null,
   showCleanup: null,
   showIntegrations: false,
+  showCreatePr: null,
   palette: null,
   termSearch: null,
   restorable: null,

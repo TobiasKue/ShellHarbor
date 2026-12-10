@@ -16,6 +16,7 @@ import { ProgramStatus } from "./lib/programStatus";
 import { clipboardCombo, isLinkClick } from "./lib/keys";
 import { replaySize } from "./lib/replay";
 import { pathsFromUriList, shellQuote } from "./lib/shellQuote";
+import { pasteBytes } from "./lib/pullRequest";
 
 export const theme: ITheme = {
   background: "#0f1318",
@@ -391,4 +392,14 @@ export function disposeTerm(id: number) {
 export function setAllFontSize(px: number) {
   fontSize = px;
   handles.forEach((h) => h.setFontSize(px));
+}
+
+/**
+ * Types `text` into a terminal as a paste, without Enter (the user reviews and sends it). A
+ * terminal not shown in this window has no xterm here; Claude Code always turns bracketed paste
+ * on, so it is assumed then.
+ */
+export function typeIntoSession(id: number, text: string) {
+  const bracketed = peekTerm(id)?.term.modes.bracketedPasteMode ?? true;
+  return api.writeSession(id, pasteBytes(text, bracketed));
 }

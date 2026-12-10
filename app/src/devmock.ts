@@ -2,11 +2,12 @@
 // (`npm run dev:web`, then open http://localhost:1420). Never used inside Tauri.
 
 import { mockIPC, mockWindows } from "@tauri-apps/api/mocks";
-import type { Change, CiInfo, CiState, Entry, ForgeInfo, PullInfo, SessionInfo } from "./api";
+import type { Change, CiInfo, CiState, Entry, ForgeInfo, PullInfo, ReviewComment, SessionInfo } from "./api";
 
 const ROOT = "/Users/dev/projects/acme-web";
 const WT2 = "/Users/dev/projects/acme-web.worktrees/feature-checkout";
 const WT3 = "/Users/dev/projects/acme-web.worktrees/fix-session-expiry";
+const WT4 = "/Users/dev/projects/acme-web.worktrees/order-history";
 const API = "/Users/dev/projects/acme-api";
 
 /** src/auth.ts around the given body of `login` (conflicted in the demo). */
@@ -287,7 +288,39 @@ const forge: Record<string, ForgeInfo> = {
       ["ci/test", "failure"],
     ]),
   },
+  // Pushed, but no pull request yet: the sidebar offers one.
+  [WT4]: { host: GITEA, repo: "acme/web", branch: "feature/order-history", pr: null, ci: null },
 };
+
+const reviewComment = (
+  id: number,
+  path: string,
+  line: number,
+  author: string,
+  body: string,
+  more: Partial<ReviewComment> = {},
+): ReviewComment => ({
+  id,
+  path,
+  line,
+  oldSide: false,
+  body,
+  author,
+  created: `2026-12-09T08:${String(id).padStart(2, "0")}:00Z`,
+  outdated: false,
+  resolved: false,
+  url: `${GITEA}/acme/web/pulls/15/files#issuecomment-${id}`,
+  ...more,
+});
+const reviewComments: ReviewComment[] = [
+  reviewComment(1, "README.md", 3, "bob", "Mention the new session timeout in the setup section.", { resolved: true }),
+  reviewComment(2, "src/auth.ts", 4, "bob", "Throwing here loses the response body; include it in the error."),
+  reviewComment(3, "src/auth.ts", 4, "carol", "Agreed, and log the status code."),
+  reviewComment(4, "src/main.ts", 2, "carol", "Refresh the session before it expires, not after.", {
+    outdated: true,
+  }),
+  reviewComment(5, "src/main.ts", 9, "carol", "This timer is never cleared."),
+];
 
 export function installDevMock() {
   // Web.tsx falls back to iframes (no native webviews in a plain browser).
@@ -302,7 +335,12 @@ export function installDevMock() {
         case "list_worktrees":
           return args.path === API
             ? [wt(API, "main", true)]
-            : [wt(ROOT, "main", true), wt(WT2, "feature/checkout"), wt(WT3, "fix/session-expiry")];
+            : [
+                wt(ROOT, "main", true),
+                wt(WT2, "feature/checkout"),
+                wt(WT3, "fix/session-expiry"),
+                wt(WT4, "feature/order-history"),
+              ];
         case "worktree_status":
           return (
             status[args.path] ?? {
@@ -489,7 +527,19 @@ export function installDevMock() {
         case "changes_since":
           return { changes: args.path === ROOT ? changes.slice(0, 2) : [], mergeBase: args.tree };
         case "merged_worktrees":
-          return { base: "main", candidates: [{ path: WT2, branch: "feature/checkout" }] };
+          return {
+            base: "main",
+            forgeError: null,
+            candidates: [
+              { path: WT2, branch: "feature/checkout", tip: "3f2a9c1d0e", pull: null },
+              {
+                path: "/Users/dev/projects/acme-web.worktrees/fix-typo",
+                branch: "fix/typo",
+                tip: "9b8c7d6e5f",
+                pull: { number: 9, url: `${GITEA}/acme/web/pulls/9` },
+              },
+            ],
+          };
         case "delete_branch":
           return null;
         case "git_show": {
@@ -528,6 +578,38 @@ export function installDevMock() {
           return "demo";
         case "gitea_worktree":
           return giteaHosts.length ? (forge[args.path] ?? null) : null;
+        case "gitea_pr_prepare": {
+          const branch = forge[args.worktree]?.branch ?? "feature/order-history";
+          return {
+            host: GITEA,
+            repo: "acme/web",
+            branch,
+            defaultBase: "main",
+            base: args.base ?? "main",
+            subjects: args.base === "develop" ? [] : ["Add the order history page", "Paginate the order list"],
+          };
+        }
+        case "create_pull_request": {
+          const info = forge[args.worktree];
+          if (!info) throw "The worktree's origin is not on a configured Gitea host";
+          const title = args.draft ? `WIP: ${args.title}` : String(args.title);
+          return new Promise((resolve) =>
+            setTimeout(() => {
+              info.pr = pull(16, title, { draft: !!args.draft });
+              resolve({ number: 16, url: info.pr.url });
+            }, 800),
+          );
+        }
+        case "gitea_review_comments": {
+          const info = forge[args.worktree];
+          if (!info?.pr) return null;
+          return {
+            number: info.pr.number,
+            url: info.pr.url,
+            headSha: "3f2a9c1d0e",
+            comments: args.worktree === WT3 ? reviewComments : [],
+          };
+        }
         case "plugin:dialog|ask":
         case "plugin:dialog|confirm":
           return true;

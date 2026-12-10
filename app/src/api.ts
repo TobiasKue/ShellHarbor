@@ -162,7 +162,18 @@ export interface Hit {
 /** Worktrees the clean-up offers to remove (see `src-tauri/src/cleanup.rs`). */
 export interface Cleanup {
   base: string | null;
-  candidates: { path: string; branch: string }[];
+  candidates: CleanupCandidate[];
+  /** Why merged pull requests on Gitea could not be checked. */
+  forgeError: string | null;
+}
+
+export interface CleanupCandidate {
+  path: string;
+  branch: string;
+  /** Commit the branch pointed to when checked. */
+  tip: string;
+  /** Merged through this pull request on Gitea (squash or rebase merges included). */
+  pull: { number: number; url: string } | null;
 }
 
 /** A configured Gitea host; the token itself never reaches the web view. */
@@ -206,6 +217,44 @@ export interface ForgeInfo {
   branch: string;
   pr: PullInfo | null;
   ci: CiInfo | null;
+}
+
+/** Start values of the "create pull request" dialog (`src-tauri/src/integrations/pulls.rs`). */
+export interface PrPrepare {
+  host: string;
+  repo: string;
+  branch: string;
+  defaultBase: string;
+  base: string;
+  /** Commit subjects since the merge base with `base`, oldest first. */
+  subjects: string[];
+}
+
+export interface CreatedPull {
+  number: number;
+  url: string;
+}
+
+/** A line comment of a review on the worktree's pull request. */
+export interface ReviewComment {
+  id: number;
+  path: string;
+  line: number;
+  /** On a line of the old file. */
+  oldSide: boolean;
+  body: string;
+  author: string;
+  created: string;
+  outdated: boolean;
+  resolved: boolean;
+  url: string;
+}
+
+export interface PullComments {
+  number: number;
+  url: string;
+  headSha: string;
+  comments: ReviewComment[];
 }
 
 export type DaemonEvent =
@@ -281,7 +330,9 @@ export const api = {
   changesSince: (path: string, tree: string) =>
     invoke<{ changes: Change[]; mergeBase: string | null }>("changes_since", { path, tree }),
   mergedWorktrees: (repo: string) => invoke<Cleanup>("merged_worktrees", { repo }),
-  deleteBranch: (repo: string, branch: string) => invoke<void>("delete_branch", { repo, branch }),
+  /** `tip`: for a branch merged through a pull request, the commit it was checked at (then `-D`). */
+  deleteBranch: (repo: string, branch: string, tip: string | null = null) =>
+    invoke<void>("delete_branch", { repo, branch, tip }),
   search: (path: string, query: string, regex: boolean, caseSensitive: boolean) =>
     invoke<Hit[]>("search", { path, query, regex, caseSensitive }),
   quitApp: () => invoke<void>("quit_app"),
@@ -310,6 +361,12 @@ export const api = {
   /** Pull request and CI of the branch; null if the worktree's origin is on no configured host. */
   giteaWorktree: (path: string, branch: string, fresh: boolean) =>
     invoke<ForgeInfo | null>("gitea_worktree", { path, branch, fresh }),
+  giteaPrPrepare: (worktree: string, base: string | null) => invoke<PrPrepare>("gitea_pr_prepare", { worktree, base }),
+  /** Pushes the branch (`git push -u origin <branch>`) and opens the pull request. */
+  createPullRequest: (worktree: string, base: string, title: string, body: string, draft: boolean) =>
+    invoke<CreatedPull>("create_pull_request", { worktree, base, title, body, draft }),
+  giteaReviewComments: (worktree: string, branch: string) =>
+    invoke<PullComments | null>("gitea_review_comments", { worktree, branch }),
 };
 
 /** Window coordinates in CSS pixels. */

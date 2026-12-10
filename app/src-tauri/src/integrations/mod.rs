@@ -8,6 +8,7 @@
 //!   other hosts. Nothing is contacted while no host is configured.
 
 pub mod gitea;
+pub mod pulls;
 pub mod remote;
 
 use serde::{Deserialize, Serialize};

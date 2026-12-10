@@ -25,6 +25,7 @@ import { findWorktree, showError, useStore } from "./store";
 import type { Tool } from "./layout";
 import { t } from "./i18n";
 import { appCombo } from "./lib/keys";
+import { ReviewComments } from "./ReviewComments";
 
 const NONE: Record<string, boolean> = {};
 
@@ -502,6 +503,7 @@ function ReviewPane({ root }: { root: string }) {
   return (
     <div className="review">
       <ReviewScopeEditor root={root} projectId={project.id} scope={project.review} />
+      <ReviewComments root={root} />
       {list.length === 0 && <p className="empty-hint">{t("review.nothing")}</p>}
       {open.length > 0 && (
         <div className="change-group">

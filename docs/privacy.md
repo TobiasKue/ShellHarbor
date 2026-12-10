@@ -12,7 +12,8 @@ only where you direct it:
   opening a TCP connection to that port on the loopback interface (127.0.0.1 and ::1) every few
   seconds. Nothing leaves the machine.
 * **Gitea hosts you add under *Integrations*** (opt-in, off until you add one) are asked for the
-  pull request and CI state of your worktrees' branches, see [Integrations](#integrations-gitea).
+  pull request and CI state of your worktrees' branches and their review comments; a pull request
+  is created only when you confirm it, see [Integrations](#integrations-gitea).
   No other server is contacted.
 * **Programs you start in its terminals** (shells, agents, `git fetch`, package managers) use the
   network as they would in any other terminal.
@@ -68,7 +69,15 @@ policy is unchanged):
 * testing the connection: `GET /user`;
 * for worktrees of expanded projects whose `origin` remote is on such a host, about once a minute,
   on window focus and after a push or fetch: the repository's recent pull requests, the reviews of
-  the branch's pull request and the combined commit status of its head commit.
+  the branch's pull request and the combined commit status of its head commit;
+* with the Review tab of such a worktree open: the line comments of its pull request's reviews
+  (`GET …/pulls/{n}/reviews` and `…/reviews/{id}/comments`);
+* in *Clean Up Merged Worktrees*: the repository's recent pull requests, to find branches merged
+  through a pull request;
+* only after you confirm *Push and Create Pull Request*: `git push -u origin <branch>` (your git,
+  with your credentials) and `POST …/pulls` with the base branch, title and description from the
+  dialog. "Send to Claude" in the Review tab types the review comments into the worktree's Claude
+  terminal without pressing Enter; nothing is sent to Gitea.
 
 The requests carry the token and the owner, repository and branch names; nothing else from your
 machine is sent. Answers are kept in memory only. Requests time out after 15 seconds and follow
@@ -79,7 +88,8 @@ The **token** is stored in the system's credential store (macOS Keychain, Window
 Manager, Secret Service on Linux) under the service `ShellHarbor` and the account
 `gitea:<host>`. It is never written to a file or a log and never shown again: the interface only
 learns whether one is stored. Removing a host in the dialog deletes its token as well. A token
-with read access to repositories is enough.
+with read access to repositories is enough for everything except creating pull requests, which
+needs write access.
 
 ## Claude Code status (read only)
 

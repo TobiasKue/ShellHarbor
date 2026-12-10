@@ -555,6 +555,41 @@ pub fn commit(root: &str, message: &str) -> Result<String, String> {
     Ok(git(root, &["rev-parse", "--short", "HEAD"])?.trim().to_string())
 }
 
+/// Short name of the checked out branch; `None` when detached.
+pub fn current_branch(dir: &str) -> Option<String> {
+    git(dir, &["symbolic-ref", "-q", "--short", "HEAD"])
+        .ok()
+        .map(|s| s.trim().to_string())
+        .filter(|s| !s.is_empty())
+}
+
+/// `git push -u origin <branch>`: the branch under the same name, tracked afterwards.
+pub fn push_upstream(dir: &str, branch: &str) -> Result<(), String> {
+    let spec = format!("refs/heads/{branch}:refs/heads/{branch}");
+    git(dir, &["push", "-u", "--end-of-options", "origin", &spec]).map(|_| ())
+}
+
+/// Subjects of the commits on HEAD since it forked from `base` (oldest first, merges left out,
+/// at most `limit`). `base` is tried as `origin/<base>` first, then as given.
+pub fn subjects_since(dir: &str, base: &str, limit: usize) -> Vec<String> {
+    let fork = [format!("origin/{base}"), base.to_string()].into_iter().find_map(|b| {
+        git(dir, &["merge-base", "--end-of-options", &b, "HEAD"])
+            .ok()
+            .map(|s| s.trim().to_string())
+            .filter(|s| !s.is_empty())
+    });
+    let Some(fork) = fork else {
+        return vec![];
+    };
+    let range = format!("{fork}..HEAD");
+    let mut out: Vec<String> = git(dir, &["log", "--no-merges", "--format=%s", "--end-of-options", &range])
+        .map(|s| s.lines().map(str::to_string).filter(|l| !l.is_empty()).collect())
+        .unwrap_or_default();
+    out.truncate(limit);
+    out.reverse();
+    out
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -686,5 +721,42 @@ mod tests {
         assert_eq!(changes(&wt, None).unwrap().0[0].area, "untracked");
         remove_worktree(r, &wt, true).unwrap();
         assert_eq!(worktrees(r).unwrap().len(), 1);
+    }
+
+    #[test]
+    fn pushes_a_branch_upstream_and_lists_its_subjects() {
+        let dir = tempfile::tempdir().unwrap();
+        let origin = dir.path().join("origin.git");
+        let repo = dir.path().join("repo");
+        let (o, r) = (origin.to_str().unwrap(), repo.to_str().unwrap());
+        std::fs::create_dir(&origin).unwrap();
+        std::fs::create_dir(&repo).unwrap();
+        git(o, &["init", "-q", "--bare", "-b", "main"]).unwrap();
+        git(r, &["init", "-q", "-b", "main"]).unwrap();
+        for (k, v) in [("user.email", "t@example.com"), ("user.name", "T")] {
+            git(r, &["config", k, v]).unwrap();
+        }
+        git(r, &["remote", "add", "origin", o]).unwrap();
+        let commit = |msg: &str| git(r, &["commit", "-q", "--allow-empty", "-m", msg]).unwrap();
+        commit("init");
+        git(r, &["push", "-q", "origin", "main"]).unwrap();
+        git(r, &["switch", "-q", "-c", "feature/x"]).unwrap();
+        commit("First step");
+        commit("Second step");
+        assert_eq!(current_branch(r).as_deref(), Some("feature/x"));
+        assert_eq!(subjects_since(r, "main", 10), vec!["First step", "Second step"]);
+        assert_eq!(subjects_since(r, "main", 1), vec!["Second step"]);
+        assert!(subjects_since(r, "no-such-base", 10).is_empty());
+
+        push_upstream(r, "feature/x").unwrap();
+        assert_eq!(
+            git(r, &["rev-parse", "--abbrev-ref", "feature/x@{upstream}"])
+                .unwrap()
+                .trim(),
+            "origin/feature/x"
+        );
+        assert!(git(o, &["rev-parse", "--verify", "-q", "refs/heads/feature/x"]).is_ok());
+        git(r, &["switch", "-q", "--detach"]).unwrap();
+        assert_eq!(current_branch(r), None);
     }
 }

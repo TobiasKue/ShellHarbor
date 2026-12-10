@@ -11,6 +11,8 @@ import { native, newWindow } from "./windows";
 import { liveServers, openDevServer, useDevServers } from "./devservers";
 import { devUrlLabel } from "./lib/devserver";
 import { canShowChanges, showSessionChanges } from "./sessionChanges";
+import { useForge } from "./integrations";
+import { canCreatePr } from "./lib/pullRequest";
 import {
   activateSession,
   allWorktrees,
@@ -97,6 +99,13 @@ function gotoItems(): Item[] {
       label: t("cleanup.menu"),
       detail: sel.project.name,
       run: () => useStore.setState({ showCleanup: sel.project.id }),
+    });
+  if (sel?.wt.branch && canCreatePr(useForge.getState().info[sel.wt.path]))
+    items.push({
+      id: "cmd:create-pr",
+      label: t("pr.menu"),
+      detail: `${sel.project.name} / ${sel.wt.branch}`,
+      run: () => useStore.setState({ showCreatePr: sel.wt.path }),
     });
   items.push({
     id: "cmd:integrations",

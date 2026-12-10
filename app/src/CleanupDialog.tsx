@@ -1,5 +1,7 @@
 // "Clean up merged worktrees": clean linked worktrees whose branch is merged into the default
-// branch (found by `src-tauri/src/cleanup.rs`), removed without force; branches only with `-d`.
+// branch (found by `src-tauri/src/cleanup.rs`) or whose pull request on Gitea is merged
+// (`integrations/pulls.rs`, catches squash merges), removed without force; branches with `-d`,
+// those merged through a pull request with `-D` only while they still point to the checked commit.
 import { useEffect, useState } from "react";
 import { api, errorText, type Cleanup } from "./api";
 import { closeSession, refreshWorktrees, selectWorktree, sessionsOf, showError, useStore } from "./store";
@@ -48,7 +50,7 @@ export function CleanupDialog({ projectId }: { projectId: string }) {
         for (const x of sessionsOf(c.path)) await closeSession(x.id);
         // Without force: git refuses if changes appeared in the meantime.
         await api.removeWorktree(project.path, c.path, false);
-        if (deleteBranch) await api.deleteBranch(project.path, c.branch);
+        if (deleteBranch) await api.deleteBranch(project.path, c.branch, c.pull ? c.tip : null);
       } catch (e) {
         failed.push(t("cleanup.failed", { name: c.branch, error: errorText(e) }));
       }
@@ -84,7 +86,13 @@ export function CleanupDialog({ projectId }: { projectId: string }) {
                     checked={chosen.has(c.path)}
                     onChange={(e) => toggle(c.path, e.target.checked)}
                   />
-                  {c.branch} <span className="row-meta">{c.path}</span>
+                  {c.branch}
+                  {c.pull && (
+                    <span className="cleanup-pr" title={c.pull.url}>
+                      {t("cleanup.viaPr", { number: c.pull.number })}
+                    </span>
+                  )}{" "}
+                  <span className="row-meta">{c.path}</span>
                 </label>
               ))}
             </div>
@@ -94,6 +102,7 @@ export function CleanupDialog({ projectId }: { projectId: string }) {
             </label>
           </>
         )}
+        {data?.forgeError && <p className="cleanup-hint">{t("cleanup.forgeError", { error: data.forgeError })}</p>}
         <p className="cleanup-hint">{t("cleanup.hint")}</p>
         {errors.map((e) => (
           <p key={e} className="form-error">

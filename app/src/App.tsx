@@ -27,6 +27,7 @@ import { NewWorktreeDialog } from "./NewWorktreeDialog";
 import { CommandsDialog } from "./CommandsDialog";
 import { CleanupDialog } from "./CleanupDialog";
 import { IntegrationsDialog } from "./IntegrationsDialog";
+import { CreatePrDialog } from "./CreatePrDialog";
 import { startForgePolling } from "./integrations";
 import { ContextMenu } from "./ContextMenu";
 import { ChangesOffer } from "./ChangesOffer";
@@ -289,6 +290,7 @@ export function App() {
   const showCommands = useStore((s) => s.showCommands);
   const showCleanup = useStore((s) => s.showCleanup);
   const showIntegrations = useStore((s) => s.showIntegrations);
+  const showCreatePr = useStore((s) => s.showCreatePr);
   const palette = useStore((s) => s.palette);
   const restorable = useStore((s) => s.restorable);
   const sessionIds = useStore((s) => Object.keys(s.sessions).join(","));
@@ -420,6 +422,7 @@ export function App() {
       {showCommands && <CommandsDialog projectId={showCommands} />}
       {showCleanup && <CleanupDialog projectId={showCleanup} />}
       {showIntegrations && <IntegrationsDialog />}
+      {showCreatePr && <CreatePrDialog path={showCreatePr} />}
       <ContextMenu />
       {palette && <Palette mode={palette} onClose={closePalette} />}
     </div>
