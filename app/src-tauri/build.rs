@@ -61,6 +61,11 @@ const COMMANDS: &[&str] = &[
     "web_navigate",
     "web_history",
     "web_close",
+    "integrations_list",
+    "gitea_save_host",
+    "gitea_remove_host",
+    "gitea_test",
+    "gitea_worktree",
 ];
 
 fn main() {

@@ -1,0 +1,69 @@
+[
+  {
+    "id": 140,
+    "url": "https://git.example.com/acme/web/pulls/14",
+    "number": 14,
+    "user": { "id": 9, "login": "someone" },
+    "title": "Same branch name from a fork",
+    "body": "",
+    "labels": [],
+    "state": "open",
+    "draft": false,
+    "is_locked": false,
+    "comments": 0,
+    "html_url": "https://git.example.com/acme/web/pulls/14",
+    "mergeable": true,
+    "merged": false,
+    "merged_at": null,
+    "base": { "label": "main", "ref": "main", "sha": "aaaa", "repo": { "full_name": "acme/web" } },
+    "head": { "label": "fork-only", "ref": "fork-only", "sha": "bbbb", "repo": { "full_name": "someone/web" } },
+    "updated_at": "2026-12-09T10:00:00Z"
+  },
+  {
+    "id": 120,
+    "url": "https://git.example.com/acme/web/pulls/12",
+    "number": 12,
+    "user": { "id": 2, "login": "alice" },
+    "title": "Checkout: validate the address form",
+    "body": "Closes #10",
+    "labels": [],
+    "state": "open",
+    "draft": false,
+    "is_locked": false,
+    "comments": 4,
+    "review_comments": 6,
+    "html_url": "https://git.example.com/acme/web/pulls/12",
+    "mergeable": true,
+    "merged": false,
+    "merged_at": null,
+    "base": { "label": "main", "ref": "main", "sha": "aaaa", "repo": { "full_name": "acme/web" } },
+    "head": {
+      "label": "feature/checkout",
+      "ref": "feature/checkout",
+      "sha": "1111111111111111111111111111111111111111",
+      "repo": { "full_name": "acme/web" }
+    },
+    "updated_at": "2026-12-09T09:00:00Z"
+  },
+  {
+    "id": 110,
+    "number": 11,
+    "title": "Checkout (first attempt)",
+    "state": "closed",
+    "merged": false,
+    "html_url": "https://git.example.com/acme/web/pulls/11",
+    "head": { "ref": "feature/checkout", "sha": "cccc", "repo": { "full_name": "acme/web" } },
+    "updated_at": "2026-12-08T09:00:00Z"
+  },
+  {
+    "id": 90,
+    "number": 9,
+    "title": "Fix session expiry",
+    "state": "closed",
+    "merged": true,
+    "merged_at": "2026-12-07T09:00:00Z",
+    "html_url": "https://git.example.com/acme/web/pulls/9",
+    "head": { "ref": "fix/session-expiry", "sha": "dddd", "repo": null },
+    "updated_at": "2026-12-07T09:00:00Z"
+  }
+]
