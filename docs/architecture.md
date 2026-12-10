@@ -61,6 +61,12 @@ Each frame is `[u32 big-endian length][u8 kind][payload]`.
 lost or repeated. If older output was dropped, the replay starts after the next newline so it does
 not begin inside an escape sequence. `PROTOCOL_VERSION` is checked in `hello`.
 
+The replay also carries the terminal sizes the output was written for, as a private OSC 7502
+(`size;<cols>;<rows>` where the size changed, `replayed` at the end; never in live output). The
+app applies them while replaying and only then fits the terminal to its view, so full-screen
+programs do not turn into a mix of old screens at another width. Clients that do not know the
+sequence ignore it, so the protocol version stays the same.
+
 Sessions carry a free-form `meta` object owned by the app (`projectId`, `worktreePath`, `title`), so
 the daemon stays the single source of truth for which terminals exist and where they belong.
 
