@@ -44,6 +44,7 @@ All notable changes to this project are documented here. The format follows
   the ticket.
 
 ### Changed
+- Clicking a session in the sidebar puts the keyboard focus into its terminal.
 
 - Project settings move into the repository, into a `.shellharbor/` folder meant to be committed:
   review scope and saved commands in `.shellharbor/project.json` of the main worktree, review marks

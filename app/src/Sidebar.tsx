@@ -33,6 +33,7 @@ import { liveServers, openDevServer, useDevServers } from "./devservers";
 import { devUrlLabel } from "./lib/devserver";
 import { openMenu } from "./ContextMenu";
 import { openSessionMenu } from "./sessionChanges";
+import { focusTerminal } from "./terminals";
 import { openSubagent } from "./layout";
 import { subagentsOf, toggleExpanded, toggleShowOld, useSubagents } from "./subagents";
 import { subDot, subStatusText, useNow } from "./SubagentView";
@@ -203,7 +204,7 @@ function SessionRow({ x, group, active }: { x: SessionInfo; group: string; activ
         {...handle}
         {...target}
         className={`row session-row ${active ? "is-active" : ""} ${line}`}
-        onClick={() => activateSession(x.id)}
+        onClick={() => (activateSession(x.id), focusTerminal(x.id))}
         onContextMenu={(e) => openSessionMenu(e, x.id)}
         title={agent ? `${agentName(agent)}: ${stateText} · ${x.cwd}` : x.cwd}
       >

@@ -384,6 +384,11 @@ export function peekTerm(id: number): TermHandle | undefined {
   return handles.get(id);
 }
 
+/** Focus a session's terminal once the view that shows it has rendered (e.g. after a sidebar click). */
+export function focusTerminal(id: number) {
+  requestAnimationFrame(() => requestAnimationFrame(() => handles.get(id)?.term.focus()));
+}
+
 export function disposeTerm(id: number) {
   handles.get(id)?.dispose();
   handles.delete(id);
