@@ -16,7 +16,8 @@ only where you direct it:
   is created only when you confirm it, see [Integrations](#integrations-gitea).
 * **Jira Cloud sites you add under *Integrations*** (opt-in, off until you add one) are asked for
   the ticket named in your worktrees' branch names, for tickets you search, and change a ticket's
-  status only when you choose so, see [Integrations (Jira Cloud)](#integrations-jira-cloud).
+  status only when you choose so or turned on the ticket automation for a project, see
+  [Integrations (Jira Cloud)](#integrations-jira-cloud).
   No other server is contacted.
 * **Programs you start in its terminals** (shells, agents, `git fetch`, package managers) use the
   network as they would in any other terminal.
@@ -41,6 +42,7 @@ In `~/Library/Application Support/ShellHarbor/` (Linux: `~/.local/state/shellhar
 | `projects.json` | Paths and names of the opened projects and the order of their worktrees |
 | `projects.json.bak-<date>`, `reviews.json.bak-<date>` | Only after the update that moved settings into the repositories: copies of the old files (old `projects.json` with review scope and saved commands, old `reviews.json` with worktree paths, relative file paths and content fingerprints); delete them once you no longer need them |
 | `integrations.json` | Only if you add one: the base URLs of your Gitea hosts; your Jira Cloud sites with the account's e-mail address and account id (no tokens) |
+| `automation.json` | Only if you use the ticket automation: your default start prompt and question headings, and per run the project and worktree path, issue key and summary, branch, terminal number, state and the ids of Jira comments it posted or passed on |
 | `daemon.sock`, `daemon.lock` | Socket (mode 0600) and lock of the background service; on Windows only the lock, the service listens on a named pipe that only your account and SYSTEM may open |
 | `daemon.log` | Start and stop messages of the background service, errors; no terminal output |
 
@@ -50,7 +52,8 @@ In your repositories, in a `.shellharbor/` folder (see [architecture](architectu
 |---|---|
 | `.shellharbor/project.json` (main worktree) | Review scope (templates and patterns) and saved commands, as you entered them |
 | `.shellharbor/reviews.json` (each worktree) | Per reviewed file: its path relative to the worktree and a fingerprint (hash) of the content at review time, no content |
-| `.shellharbor/ticket-<KEY>.md` | Only when you create a worktree from a Jira ticket, see below |
+| `.shellharbor/ticket-<KEY>.md` | Only when you create a worktree from a Jira ticket (by hand or by the ticket automation), see below |
+| `automation` in `.shellharbor/project.json` | Only if you set up the ticket automation: the recipe (Jira site URL, JQL, label, allowed Jira account ids if you name any, start prompt, commands and status names you entered) |
 
 These files are meant to be committed and shared with your team. ShellHarbor writes no absolute
 paths, user names or tokens into them, and it adds nothing to `.gitignore` or `.git/info/exclude`:
@@ -122,6 +125,7 @@ then, and only to the sites you added, the app makes HTTPS requests to the Jira 
   assignee. Branch names without such a part are not sent anywhere;
 * in *New worktree from Jira ticket*: the search text (as JQL), and the chosen issue's description;
 * only after you confirm it in the ticket's context menu: the status change (transition).
+* with the ticket automation turned on for a project: see *Ticket automation* below.
 
 The requests carry your e-mail address and token (Basic auth), issue keys and the search text;
 nothing else from your machine is sent. Answers are kept in memory only.
@@ -133,6 +137,16 @@ in the dialog deletes its token as well.
 ticket's summary, details and description are written to `.shellharbor/ticket-<KEY>.md` inside that
 new worktree, without the assignee or other people's names. ShellHarbor does not exclude it from git;
 whether it is committed is up to you. Delete the file (or the worktree) to remove it.
+
+**Ticket automation** (off until you turn it on for a project): while on, the app asks the recipe's
+Jira site every two minutes for the tickets matching the recipe's JQL and reads the history of each
+to see who added the label. Starting a run reads the ticket, may change its status (the status
+names in the recipe) and writes the ticket file. When the agent writes its questions file, its
+content is posted as a comment on the ticket; while the ticket waits for answers, its comments are
+read about once a minute and new ones (with the author's display name) are typed into the agent's
+terminal. At the end the ticket may move to the review status; pushing and the pull request happen
+only when you click. Nothing goes to other hosts; the agent itself uses the network as any program
+in a terminal does.
 
 ## Claude Code status (read only)
 

@@ -81,7 +81,7 @@ pub struct Auth {
 }
 
 impl Integrations {
-    fn jira_sites(&self) -> Vec<JiraSite> {
+    pub(crate) fn jira_sites(&self) -> Vec<JiraSite> {
         self.config.lock().unwrap().jira.clone()
     }
 
@@ -177,7 +177,7 @@ impl Integrations {
     }
 
     /// Credentials of a configured site; `None` without a stored token.
-    fn jira_auth(&self, site: &str) -> R<Option<Auth>> {
+    pub(crate) fn jira_auth(&self, site: &str) -> R<Option<Auth>> {
         let Some(j) = self.jira_sites().into_iter().find(|j| j.site == site) else {
             return Err("Jira site is not configured".into());
         };
@@ -188,7 +188,7 @@ impl Integrations {
         }))
     }
 
-    fn jira_auth_required(&self, site: &str) -> R<Auth> {
+    pub(crate) fn jira_auth_required(&self, site: &str) -> R<Auth> {
         self.jira_auth(site)?
             .ok_or_else(|| "No API token stored for this Jira site".to_string())
     }
@@ -589,7 +589,7 @@ pub fn ticket_markdown(issue: &Issue, description: &str) -> String {
 
 /// Writes `.shellharbor/ticket-<key>.md` into a worktree. Whether it is committed is up to the
 /// user: no `.gitignore` or `info/exclude` entry is written.
-fn write_ticket_file(worktree: &Path, key: &str, content: &str) -> R<String> {
+pub(crate) fn write_ticket_file(worktree: &Path, key: &str, content: &str) -> R<String> {
     if !is_issue_key(key) {
         return Err(format!("Not an issue key: {key}"));
     }
@@ -779,6 +779,19 @@ pub async fn search(client: &Client, auth: &Auth, query: &str) -> R<Vec<Issue>> 
     Ok(issues)
 }
 
+/// Issues matching a JQL query as given (`POST /search/jql`), at most `max`, in the query's order.
+pub async fn search_jql_raw(client: &Client, auth: &Auth, jql: &str, max: usize) -> R<Vec<Issue>> {
+    let body = json!({
+        "jql": jql,
+        "maxResults": max.clamp(1, 100),
+        "fields": ISSUE_FIELDS.split(',').collect::<Vec<_>>(),
+    });
+    let host = auth.site.clone();
+    let res = post(client, auth, api_url(&auth.site, "/search/jql")?, &body).await?;
+    let found: ApiSearch = parse(&host, &res)?;
+    Ok(found.issues.into_iter().map(|i| issue_of(&auth.site, i)).collect())
+}
+
 /// Transitions the user may run on the issue now.
 pub async fn transitions(client: &Client, auth: &Auth, key: &str) -> R<Vec<Transition>> {
     let t: ApiTransitions = get(
@@ -834,8 +847,13 @@ pub async fn add_comment(client: &Client, auth: &Auth, key: &str, text: &str) ->
     if text.trim().is_empty() {
         return Err("The comment is empty".into());
     }
+    add_comment_adf(client, auth, key, jira_adf::from_text(text)).await
+}
+
+/// Adds a comment given as an ADF document; returns its id.
+pub async fn add_comment_adf(client: &Client, auth: &Auth, key: &str, body: Value) -> R<String> {
     let url = api_url(&auth.site, &format!("/issue/{}/comment", checked_key(key)?))?;
-    let res = post(client, auth, url, &json!({ "body": jira_adf::from_text(text) })).await?;
+    let res = post(client, auth, url, &json!({ "body": body })).await?;
     #[derive(Deserialize)]
     struct Created {
         id: String,
@@ -887,7 +905,7 @@ impl JiraState {
 
 type Jira<'a> = State<'a, Arc<JiraState>>;
 
-async fn auth_of(s: &Arc<Integrations>, site: String) -> R<Auth> {
+pub(crate) async fn auth_of(s: &Arc<Integrations>, site: String) -> R<Auth> {
     let s = s.clone();
     blocking(move || s.jira_auth_required(&site)).await
 }

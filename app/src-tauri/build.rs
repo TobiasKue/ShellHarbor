@@ -82,6 +82,17 @@ const COMMANDS: &[&str] = &[
     "jira_add_comment",
     "jira_label_author",
     "jira_ticket_file",
+    "automation_settings",
+    "automation_save_settings",
+    "automation_recipe",
+    "automation_save_recipe",
+    "automation_overview",
+    "automation_poll",
+    "automation_start",
+    "automation_attach",
+    "automation_dismiss",
+    "automation_check",
+    "automation_finish",
 ];
 
 fn main() {

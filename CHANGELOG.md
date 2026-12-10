@@ -42,6 +42,18 @@ All notable changes to this project are documented here. The format follows
   open ones first), adjust the proposed branch `feature/<KEY>-<summary>`, and optionally save the
   ticket as `.shellharbor/ticket-<KEY>.md` in the new worktree and start Claude Code there with
   the ticket.
+- Ticket automation (opt-in per project, *Ticket Automation …* in a project's context menu or the
+  palette): tickets matching the recipe's JQL (default: open tickets labelled `readyforai`) whose
+  label was set by an allowed account (default: the connected Jira account, checked in the
+  ticket's history) show as *ready* under the project. *Start* (or automatic start, up to the
+  parallel limit) creates the worktree (built in or by an own command), saves the ticket file,
+  moves the ticket to the start status and runs Claude Code or Codex with the start prompt.
+  Questions the agent writes to its questions file are posted as a Jira comment with separate
+  sections for developer and requester; new comments are typed into the session. Once the agent is
+  idle with commits ahead of the base, the ticket moves to review and the run's chip offers *push
+  and create pull request*. Optional time limit (notification only). The recipe lives in
+  `automation` of `.shellharbor/project.json`; the default start prompt and section headings are
+  app settings.
 
 ### Changed
 - Clicking a session in the sidebar puts the keyboard focus into its terminal.

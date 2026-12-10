@@ -3,6 +3,7 @@
 
 import { mockIPC, mockWindows } from "@tauri-apps/api/mocks";
 import type { Change, CiInfo, CiState, Entry, ForgeInfo, PullInfo, ReviewComment, SessionInfo } from "./api";
+import { automationMock } from "./devmockAutomation";
 import { jiraMock } from "./devmockJira";
 
 const ROOT = "/Users/dev/projects/acme-web";
@@ -324,6 +325,7 @@ const reviewComments: ReviewComment[] = [
 ];
 
 export function installDevMock() {
+  const automation = automationMock({ root: ROOT, checkout: WT2, session: WT3, orders: WT4 });
   // Web.tsx falls back to iframes (no native webviews in a plain browser).
   (window as { __HARBOR_MOCK__?: boolean }).__HARBOR_MOCK__ = true;
   mockWindows("main");
@@ -331,6 +333,7 @@ export function installDevMock() {
     (cmd, a) => {
       const args = (a ?? {}) as Record<string, any>;
       if (cmd.startsWith("jira_")) return jiraMock(cmd, args) ?? null;
+      if (cmd.startsWith("automation_")) return automation(cmd, args) ?? null;
       switch (cmd) {
         case "list_projects":
           return [project, apiProject];

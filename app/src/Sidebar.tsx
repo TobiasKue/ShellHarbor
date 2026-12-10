@@ -42,6 +42,8 @@ import { openForgePage, useForge } from "./integrations";
 import { ciTone, ciTooltip, prTone, prTooltip, reviewMark } from "./lib/forge";
 import { canCreatePr } from "./lib/pullRequest";
 import { TicketChip, useHasTicket } from "./TicketChip";
+import { AutomationChip, AutomationReady, useHasRun } from "./AutomationViews";
+import { openAutomationDialog } from "./automation";
 import { jiraReady, useJira } from "./jira";
 import { openTicketWorktree } from "./TicketWorktreeDialog";
 
@@ -367,7 +369,8 @@ function ForgeLine({ path, isMain }: { path: string; isMain: boolean }) {
   // No pull request yet: offer one (not on the main worktree, usually the default branch).
   const offer = !!info && !info.pr && !isMain;
   const ticket = useHasTicket(path);
-  if (!ticket && (!info || (!info.pr && !info.ci && !offer))) return null;
+  const run = useHasRun(path);
+  if (!ticket && !run && (!info || (!info.pr && !info.ci && !offer))) return null;
   const pr = info?.pr;
   const ci = info?.ci;
   const open = (url: string) => (e: React.MouseEvent) => (e.stopPropagation(), openForgePage(path, url));
@@ -375,6 +378,7 @@ function ForgeLine({ path, isMain }: { path: string; isMain: boolean }) {
   return (
     <div className="forge-line">
       <TicketChip path={path} withSummary={!pr} />
+      <AutomationChip path={path} />
       {info && pr && (
         <button className={`forge-chip forge-${prTone(pr)}`} title={prTooltip(info, pr) + stale} onClick={open(pr.url)}>
           #{pr.number}
@@ -516,6 +520,7 @@ function ProjectBlock({ p }: { p: Project }) {
             ...(isGit && jiraReady(useJira.getState())
               ? [{ label: t("jira.newWorktree"), run: () => openTicketWorktree(p.id) }]
               : []),
+            ...(isGit ? [{ label: t("auto.menu"), run: () => openAutomationDialog(p.path) }] : []),
             { label: t("integrations.menu"), run: () => useStore.setState({ showIntegrations: true }) },
           ])
         }
@@ -555,6 +560,7 @@ function ProjectBlock({ p }: { p: Project }) {
           </button>
         </span>
       </div>
+      {!collapsed && isGit && <AutomationReady projectPath={p.path} />}
       {!collapsed && (worktrees ?? []).map((wt) => <WorktreeRow key={wt.path} p={p} wt={wt} />)}
     </div>
   );

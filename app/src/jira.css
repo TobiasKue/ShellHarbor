@@ -98,3 +98,124 @@
 .ticket-picked .ticket-result-summary {
   white-space: normal;
 }
+
+/* Ticket automation: ready tickets under a project, the run chip on a worktree's line, the recipe
+   dialog (AutomationViews.tsx, AutomationDialog.tsx). */
+.auto-ready {
+  display: flex;
+  flex-direction: column;
+  padding: 0 6px 2px 22px;
+  font-size: 11px;
+}
+.auto-ready-row {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  height: 20px;
+  color: var(--text-dim);
+  white-space: nowrap;
+}
+.auto-problem {
+  color: var(--attention);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  cursor: pointer;
+}
+.auto-key {
+  flex: none;
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--text);
+  font: inherit;
+  cursor: pointer;
+}
+.auto-key:hover {
+  text-decoration: underline;
+}
+.auto-summary {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.auto-start {
+  flex: none;
+  padding: 0 6px;
+  font-size: 10.5px;
+  line-height: 15px;
+}
+.auto-chip {
+  flex: none;
+  padding: 0 5px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: transparent;
+  color: var(--text-dim);
+  font: inherit;
+  font-size: 10.5px;
+  line-height: 14px;
+  cursor: pointer;
+}
+.auto-chip:hover {
+  background: var(--bg-active);
+  color: var(--text);
+}
+.auto-ready-chip {
+  border-color: var(--accent);
+  color: var(--accent);
+  cursor: default;
+}
+.auto-running {
+  border-color: var(--busy);
+  color: var(--busy);
+}
+.auto-question {
+  border-color: var(--attention);
+  color: var(--attention);
+}
+.auto-done {
+  border-color: var(--ok);
+  color: var(--ok);
+}
+.auto-warn {
+  border-style: dashed;
+}
+
+.automation-dialog {
+  width: 640px;
+  max-height: 82vh;
+}
+.automation-fields {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-height: 0;
+  overflow-y: auto;
+  padding-right: 4px;
+}
+.automation-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: 10px;
+}
+.automation-grid.three {
+  grid-template-columns: repeat(3, 1fr);
+}
+.automation-dialog input.mono,
+.automation-dialog textarea {
+  font-family: "SF Mono", Menlo, monospace;
+  font-size: 12px;
+}
+.automation-toggle {
+  align-self: flex-start;
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--text-dim);
+  font: inherit;
+  cursor: pointer;
+}
+.automation-toggle:hover {
+  color: var(--text);
+}
