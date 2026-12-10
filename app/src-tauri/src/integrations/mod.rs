@@ -7,6 +7,8 @@
 //! * HTTP goes only to configured hosts, over rustls, with timeouts and without redirects to
 //!   other hosts. Nothing is contacted while no host is configured.
 
+pub mod automation;
+pub mod automation_run;
 pub mod gitea;
 pub mod jira;
 pub mod jira_adf;

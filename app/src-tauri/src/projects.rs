@@ -115,6 +115,11 @@ impl ProjectStore {
         list.iter().map(StoredProject::project).collect()
     }
 
+    /// Paths of the open projects, without reading their settings.
+    pub fn paths(&self) -> Vec<String> {
+        self.list.lock().unwrap().iter().map(|p| p.path.clone()).collect()
+    }
+
     fn save(&self, list: &[StoredProject]) -> Result<(), String> {
         if let Some(dir) = self.file.parent() {
             std::fs::create_dir_all(dir).map_err(|e| e.to_string())?;

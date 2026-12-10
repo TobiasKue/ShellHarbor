@@ -494,6 +494,11 @@ fn main() {
                 harbor_protocol::state_dir().join("integrations.json"),
             )));
             app.manage(std::sync::Arc::new(integrations::jira::JiraState::default()));
+            app.manage(std::sync::Arc::new(
+                integrations::automation_run::AutomationState::load(
+                    harbor_protocol::state_dir().join("automation.json"),
+                ),
+            ));
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
@@ -578,6 +583,17 @@ fn main() {
             integrations::jira::jira_add_comment,
             integrations::jira::jira_label_author,
             integrations::jira::jira_ticket_file,
+            integrations::automation_run::automation_settings,
+            integrations::automation_run::automation_save_settings,
+            integrations::automation_run::automation_recipe,
+            integrations::automation_run::automation_save_recipe,
+            integrations::automation_run::automation_overview,
+            integrations::automation_run::automation_poll,
+            integrations::automation_run::automation_start,
+            integrations::automation_run::automation_attach,
+            integrations::automation_run::automation_dismiss,
+            integrations::automation_run::automation_check,
+            integrations::automation_run::automation_finish,
         ])
         .run(tauri::generate_context!())
         .expect("error while starting ShellHarbor");

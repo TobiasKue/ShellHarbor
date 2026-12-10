@@ -96,6 +96,17 @@
     "allow-jira-comments",
     "allow-jira-add-comment",
     "allow-jira-label-author",
-    "allow-jira-ticket-file"
+    "allow-jira-ticket-file",
+    "allow-automation-settings",
+    "allow-automation-save-settings",
+    "allow-automation-recipe",
+    "allow-automation-save-recipe",
+    "allow-automation-overview",
+    "allow-automation-poll",
+    "allow-automation-start",
+    "allow-automation-attach",
+    "allow-automation-dismiss",
+    "allow-automation-check",
+    "allow-automation-finish"
   ]
 }
