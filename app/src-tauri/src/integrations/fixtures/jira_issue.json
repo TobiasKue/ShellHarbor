@@ -1,0 +1,22 @@
+{
+  "expand": "renderedFields,names,schema,operations,editmeta,changelog,versionedRepresentations",
+  "id": "10012",
+  "self": "https://example.atlassian.net/rest/api/3/issue/10012",
+  "key": "DEMO-12",
+  "fields": {
+    "summary": "Checkout: validate the address form",
+    "issuetype": { "id": "10001", "name": "Story", "subtask": false },
+    "priority": { "id": "2", "name": "High" },
+    "assignee": {
+      "accountId": "acc-dev",
+      "displayName": "Dev Example",
+      "active": true,
+      "timeZone": "Europe/Berlin"
+    },
+    "status": {
+      "id": "3",
+      "name": "In Progress",
+      "statusCategory": { "id": 4, "key": "indeterminate", "colorName": "yellow", "name": "In Progress" }
+    }
+  }
+}

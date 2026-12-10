@@ -1,0 +1,29 @@
+{
+  "expand": "transitions",
+  "transitions": [
+    {
+      "id": "11",
+      "name": "Back to backlog",
+      "to": { "id": "1", "name": "To Do", "statusCategory": { "id": 2, "key": "new", "colorName": "blue-gray" } },
+      "hasScreen": false,
+      "isAvailable": true
+    },
+    {
+      "id": "21",
+      "name": "Block",
+      "to": { "id": "5", "name": "Blocked", "statusCategory": { "id": 4, "key": "indeterminate" } },
+      "isAvailable": false
+    },
+    {
+      "id": "31",
+      "name": "Ready for review",
+      "to": { "id": "4", "name": "In Review", "statusCategory": { "id": 4, "key": "indeterminate", "colorName": "yellow" } },
+      "isAvailable": true
+    },
+    {
+      "id": "41",
+      "name": "Done",
+      "to": { "id": "6", "name": "Closed", "statusCategory": { "id": 3, "key": "done", "colorName": "green" } }
+    }
+  ]
+}

@@ -38,6 +38,9 @@ import { elapsedMs, formatElapsed, isFinished, runningCount, sidebarRows } from 
 import { openForgePage, useForge } from "./integrations";
 import { ciTone, ciTooltip, prTone, prTooltip, reviewMark } from "./lib/forge";
 import { canCreatePr } from "./lib/pullRequest";
+import { TicketChip, useHasTicket } from "./TicketChip";
+import { jiraReady, useJira } from "./jira";
+import { openTicketWorktree } from "./TicketWorktreeDialog";
 
 // ---------- reordering (drag and drop, ⌥↑/⌥↓) ----------
 // Each list (projects, worktrees of one project, terminals of one worktree) is a
@@ -290,13 +293,16 @@ function ForgeLine({ path, isMain }: { path: string; isMain: boolean }) {
   const error = useForge((s) => s.error[path]);
   // No pull request yet: offer one (not on the main worktree, usually the default branch).
   const offer = !!info && !info.pr && !isMain;
-  if (!info || (!info.pr && !info.ci && !offer)) return null;
-  const { pr, ci } = info;
+  const ticket = useHasTicket(path);
+  if (!ticket && (!info || (!info.pr && !info.ci && !offer))) return null;
+  const pr = info?.pr;
+  const ci = info?.ci;
   const open = (url: string) => (e: React.MouseEvent) => (e.stopPropagation(), openForgePage(path, url));
   const stale = error ? `\n\n${t("forge.error", { error })}` : "";
   return (
     <div className="forge-line">
-      {pr && (
+      <TicketChip path={path} withSummary={!pr} />
+      {info && pr && (
         <button className={`forge-chip forge-${prTone(pr)}`} title={prTooltip(info, pr) + stale} onClick={open(pr.url)}>
           #{pr.number}
           {reviewMark(pr) && <span className={`forge-review forge-review-${pr.review}`}>{reviewMark(pr)}</span>}
@@ -433,6 +439,9 @@ function ProjectBlock({ p }: { p: Project }) {
         onContextMenu={(e) =>
           openMenu(e, [
             ...(isGit ? [{ label: t("cleanup.menu"), run: () => useStore.setState({ showCleanup: p.id }) }] : []),
+            ...(isGit && jiraReady(useJira.getState())
+              ? [{ label: t("jira.newWorktree"), run: () => openTicketWorktree(p.id) }]
+              : []),
             { label: t("integrations.menu"), run: () => useStore.setState({ showIntegrations: true }) },
           ])
         }

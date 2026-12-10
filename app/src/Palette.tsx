@@ -13,6 +13,8 @@ import { devUrlLabel } from "./lib/devserver";
 import { canShowChanges, showSessionChanges } from "./sessionChanges";
 import { useForge } from "./integrations";
 import { canCreatePr } from "./lib/pullRequest";
+import { jiraReady } from "./jira";
+import { openTicketWorktree } from "./TicketWorktreeDialog";
 import {
   activateSession,
   allWorktrees,
@@ -106,6 +108,13 @@ function gotoItems(): Item[] {
       label: t("pr.menu"),
       detail: `${sel.project.name} / ${sel.wt.branch}`,
       run: () => useStore.setState({ showCreatePr: sel.wt.path }),
+    });
+  if (sel && !sel.wt.noGit && jiraReady())
+    items.push({
+      id: "cmd:jira-worktree",
+      label: t("jira.newWorktree"),
+      detail: sel.project.name,
+      run: () => openTicketWorktree(sel.project.id),
     });
   items.push({
     id: "cmd:integrations",

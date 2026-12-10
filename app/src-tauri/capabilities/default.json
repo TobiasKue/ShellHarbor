@@ -83,6 +83,19 @@
     "allow-gitea-worktree",
     "allow-gitea-pr-prepare",
     "allow-create-pull-request",
-    "allow-gitea-review-comments"
+    "allow-gitea-review-comments",
+    "allow-jira-sites",
+    "allow-jira-save-site",
+    "allow-jira-remove-site",
+    "allow-jira-test",
+    "allow-jira-worktree",
+    "allow-jira-search",
+    "allow-jira-transitions",
+    "allow-jira-transition",
+    "allow-jira-transition-to",
+    "allow-jira-comments",
+    "allow-jira-add-comment",
+    "allow-jira-label-author",
+    "allow-jira-ticket-file"
   ]
 }

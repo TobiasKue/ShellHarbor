@@ -1,0 +1,95 @@
+{
+  "type": "doc",
+  "version": 1,
+  "content": [
+    { "type": "heading", "attrs": { "level": 2 }, "content": [{ "type": "text", "text": "Goal" }] },
+    {
+      "type": "paragraph",
+      "content": [
+        { "type": "text", "text": "The checkout must reject " },
+        { "type": "text", "text": "invalid", "marks": [{ "type": "strong" }] },
+        { "type": "text", "text": " postcodes and show " },
+        { "type": "text", "text": "why", "marks": [{ "type": "em" }] },
+        { "type": "text", "text": ". See " },
+        { "type": "text", "text": "the spec", "marks": [{ "type": "link", "attrs": { "href": "https://example.com/spec" } }] },
+        { "type": "text", "text": " and " },
+        { "type": "text", "text": "validate()", "marks": [{ "type": "code" }] },
+        { "type": "text", "text": "." },
+        { "type": "hardBreak" },
+        { "type": "text", "text": "Second line after a break." }
+      ]
+    },
+    {
+      "type": "bulletList",
+      "content": [
+        { "type": "listItem", "content": [{ "type": "paragraph", "content": [{ "type": "text", "text": "Postcode has 5 digits" }] }] },
+        {
+          "type": "listItem",
+          "content": [
+            { "type": "paragraph", "content": [{ "type": "text", "text": "Street is required" }] },
+            {
+              "type": "orderedList",
+              "attrs": { "order": 1 },
+              "content": [
+                { "type": "listItem", "content": [{ "type": "paragraph", "content": [{ "type": "text", "text": "Not empty" }] }] },
+                { "type": "listItem", "content": [{ "type": "paragraph", "content": [{ "type": "text", "text": "No only-digits" }] }] }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    { "type": "codeBlock", "attrs": { "language": "ts" }, "content": [{ "type": "text", "text": "validate(form);" }] },
+    {
+      "type": "blockquote",
+      "content": [
+        {
+          "type": "paragraph",
+          "content": [
+            { "type": "text", "text": "Mentioned by " },
+            { "type": "mention", "attrs": { "id": "557058:00000000-0000-0000-0000-000000000001", "text": "@Alex Example" } }
+          ]
+        }
+      ]
+    },
+    { "type": "rule" },
+    {
+      "type": "decisionList",
+      "attrs": { "localId": "d1" },
+      "content": [
+        {
+          "type": "decisionItem",
+          "attrs": { "localId": "d2", "state": "DECIDED" },
+          "content": [{ "type": "text", "text": "Plain text inside an unknown node" }]
+        }
+      ]
+    },
+    {
+      "type": "mediaSingle",
+      "content": [{ "type": "media", "attrs": { "id": "x", "type": "file", "collection": "" } }]
+    },
+    {
+      "type": "table",
+      "content": [
+        {
+          "type": "tableRow",
+          "content": [
+            { "type": "tableHeader", "content": [{ "type": "paragraph", "content": [{ "type": "text", "text": "Field" }] }] },
+            { "type": "tableHeader", "content": [{ "type": "paragraph", "content": [{ "type": "text", "text": "Rule" }] }] }
+          ]
+        },
+        {
+          "type": "tableRow",
+          "content": [
+            { "type": "tableCell", "content": [{ "type": "paragraph", "content": [{ "type": "text", "text": "Postcode" }] }] },
+            { "type": "tableCell", "content": [{ "type": "paragraph", "content": [{ "type": "text", "text": "5 digits" }] }] }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "paragraph",
+      "content": [{ "type": "inlineCard", "attrs": { "url": "https://example.atlassian.net/browse/DEMO-1" } }]
+    }
+  ]
+}

@@ -8,6 +8,8 @@
 //!   other hosts. Nothing is contacted while no host is configured.
 
 pub mod gitea;
+pub mod jira;
+pub mod jira_adf;
 pub mod pulls;
 pub mod remote;
 
@@ -32,7 +34,7 @@ const CACHE_TTL: Duration = Duration::from_secs(20);
 pub struct Config {
     #[serde(default)]
     pub gitea: Vec<GiteaHost>,
-    /// Reserved for the Jira integration (site URL and account e-mail); not used yet.
+    /// Jira Cloud sites, see `jira.rs`.
     #[serde(default)]
     pub jira: Vec<JiraSite>,
 }
@@ -48,6 +50,9 @@ pub struct JiraSite {
     pub site: String,
     #[serde(default)]
     pub email: String,
+    /// Of the token's user, from the last successful test (to recognise the user's own changes).
+    #[serde(default, rename = "accountId", skip_serializing_if = "Option::is_none")]
+    pub account_id: Option<String>,
 }
 
 fn load_config(file: &PathBuf) -> Config {

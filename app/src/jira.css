@@ -1,0 +1,100 @@
+/* Jira ticket chip on a worktree's secondary line (see .forge-line in styles.css) and the
+   "new worktree from ticket" dialog. */
+.ticket-chip {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 0 5px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: transparent;
+  color: var(--text-dim);
+  font: inherit;
+  font-size: 10.5px;
+  line-height: 14px;
+  cursor: pointer;
+}
+.ticket-chip:hover {
+  background: var(--bg-active);
+  color: var(--text);
+}
+.ticket-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--idle);
+}
+/* Jira's status category colours: to do grey, in progress blue, done green. */
+.ticket-todo .ticket-dot {
+  background: #8a96a5;
+}
+.ticket-progress .ticket-dot {
+  background: var(--accent);
+}
+.ticket-done .ticket-dot {
+  background: var(--ok);
+}
+.ticket-summary {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.ticket-dialog {
+  width: 600px;
+}
+.ticket-results {
+  display: flex;
+  flex-direction: column;
+  max-height: 300px;
+  overflow-y: auto;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+}
+.ticket-result {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 8px;
+  border: none;
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  font-size: 12.5px;
+  text-align: left;
+  cursor: pointer;
+}
+.ticket-result.is-active,
+.ticket-result:hover {
+  background: var(--bg-active);
+}
+.ticket-result-key {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-width: 82px;
+  color: var(--text-dim);
+}
+.ticket-result-summary {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ticket-result-meta {
+  flex: none;
+  color: var(--text-faint);
+  font-size: 11px;
+}
+.ticket-picked {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12.5px;
+}
+.ticket-picked .ticket-result-summary {
+  white-space: normal;
+}

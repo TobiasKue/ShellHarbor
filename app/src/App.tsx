@@ -29,6 +29,8 @@ import { CleanupDialog } from "./CleanupDialog";
 import { IntegrationsDialog } from "./IntegrationsDialog";
 import { CreatePrDialog } from "./CreatePrDialog";
 import { startForgePolling } from "./integrations";
+import { startJiraPolling } from "./jira";
+import { TicketWorktreeHost } from "./TicketWorktreeDialog";
 import { ContextMenu } from "./ContextMenu";
 import { ChangesOffer } from "./ChangesOffer";
 import { ask } from "@tauri-apps/plugin-dialog";
@@ -327,6 +329,7 @@ export function App() {
     const stopDevServers = startDevServerChecks();
     const stopSubagents = startSubagentPolling();
     const stopForge = startForgePolling();
+    const stopJira = startJiraPolling();
 
     const sessionsTimer = window.setInterval(() => void refreshSessions().catch(() => {}), 2500);
     const statusTimer = window.setInterval(() => {
@@ -357,6 +360,7 @@ export function App() {
       stopDevServers();
       stopSubagents();
       stopForge();
+      stopJira();
       window.removeEventListener("focus", onFocus);
       window.clearInterval(sessionsTimer);
       window.clearInterval(statusTimer);
@@ -423,6 +427,7 @@ export function App() {
       {showCleanup && <CleanupDialog projectId={showCleanup} />}
       {showIntegrations && <IntegrationsDialog />}
       {showCreatePr && <CreatePrDialog path={showCreatePr} />}
+      <TicketWorktreeHost />
       <ContextMenu />
       {palette && <Palette mode={palette} onClose={closePalette} />}
     </div>

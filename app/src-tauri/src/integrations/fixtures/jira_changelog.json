@@ -1,0 +1,41 @@
+{
+  "self": "https://example.atlassian.net/rest/api/3/issue/DEMO-12/changelog?maxResults=100&startAt=0",
+  "maxResults": 100,
+  "startAt": 0,
+  "total": 4,
+  "isLast": true,
+  "values": [
+    {
+      "id": "1001",
+      "author": { "accountId": "acc-alex", "displayName": "Alex Example" },
+      "created": "2026-11-01T09:00:00.000+0100",
+      "items": [
+        { "field": "labels", "fieldtype": "jira", "fieldId": "labels", "from": null, "fromString": "", "to": null, "toString": "ai-ready frontend" }
+      ]
+    },
+    {
+      "id": "1002",
+      "author": { "accountId": "acc-sam", "displayName": "Sam Example" },
+      "created": "2026-11-02T10:00:00.000+0100",
+      "items": [
+        { "field": "labels", "fieldtype": "jira", "fieldId": "labels", "fromString": "ai-ready frontend", "toString": "frontend" }
+      ]
+    },
+    {
+      "id": "1003",
+      "author": { "accountId": "acc-robin", "displayName": "Robin Example" },
+      "created": "2026-11-03T11:00:00.000+0100",
+      "items": [
+        { "field": "labels", "fieldtype": "jira", "fieldId": "labels", "fromString": "frontend", "toString": "ai-ready frontend" }
+      ]
+    },
+    {
+      "id": "1004",
+      "author": { "accountId": "acc-sam", "displayName": "Sam Example" },
+      "created": "2026-11-04T12:00:00.000+0100",
+      "items": [
+        { "field": "status", "fieldtype": "jira", "fieldId": "status", "fromString": "To Do", "toString": "In Progress" }
+      ]
+    }
+  ]
+}

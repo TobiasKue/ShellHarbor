@@ -1,0 +1,43 @@
+{
+  "startAt": 0,
+  "maxResults": 100,
+  "total": 2,
+  "comments": [
+    {
+      "id": "20001",
+      "author": { "accountId": "acc-alex", "displayName": "Alex Example" },
+      "created": "2026-11-05T09:30:00.000+0100",
+      "body": {
+        "type": "doc",
+        "version": 1,
+        "content": [
+          {
+            "type": "paragraph",
+            "content": [
+              { "type": "text", "text": "Looks good, see " },
+              { "type": "text", "text": "checkout.ts", "marks": [{ "type": "code" }] },
+              { "type": "text", "text": "." }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "20002",
+      "created": "2026-11-06T09:30:00.000+0100",
+      "body": {
+        "type": "doc",
+        "version": 1,
+        "content": [
+          {
+            "type": "bulletList",
+            "content": [
+              { "type": "listItem", "content": [{ "type": "paragraph", "content": [{ "type": "text", "text": "first" }] }] },
+              { "type": "listItem", "content": [{ "type": "paragraph", "content": [{ "type": "text", "text": "second" }] }] }
+            ]
+          }
+        ]
+      }
+    }
+  ]
+}

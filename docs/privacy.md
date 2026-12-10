@@ -14,6 +14,9 @@ only where you direct it:
 * **Gitea hosts you add under *Integrations*** (opt-in, off until you add one) are asked for the
   pull request and CI state of your worktrees' branches and their review comments; a pull request
   is created only when you confirm it, see [Integrations](#integrations-gitea).
+* **Jira Cloud sites you add under *Integrations*** (opt-in, off until you add one) are asked for
+  the ticket named in your worktrees' branch names, for tickets you search, and change a ticket's
+  status only when you choose so, see [Integrations (Jira Cloud)](#integrations-jira-cloud).
   No other server is contacted.
 * **Programs you start in its terminals** (shells, agents, `git fetch`, package managers) use the
   network as they would in any other terminal.
@@ -37,7 +40,7 @@ In `~/Library/Application Support/ShellHarbor/` (Linux: `~/.local/state/shellhar
 |---|---|
 | `projects.json` | Paths and names of the opened projects, their review scope (templates and patterns) |
 | `reviews.json` | Per worktree and file: path and a fingerprint (hash) of the content at review time, no content |
-| `integrations.json` | Only if you add one: the base URLs of your Gitea hosts (no tokens) |
+| `integrations.json` | Only if you add one: the base URLs of your Gitea hosts; your Jira Cloud sites with the account's e-mail address and account id (no tokens) |
 | `daemon.sock`, `daemon.lock` | Socket (mode 0600) and lock of the background service; on Windows only the lock, the service listens on a named pipe that only your account and SYSTEM may open |
 | `daemon.log` | Start and stop messages of the background service, errors; no terminal output |
 
@@ -90,6 +93,34 @@ Manager, Secret Service on Linux) under the service `ShellHarbor` and the accoun
 learns whether one is stored. Removing a host in the dialog deletes its token as well. A token
 with read access to repositories is enough for everything except creating pull requests, which
 needs write access.
+
+## Integrations (Jira Cloud)
+
+Off by default. Under *Integrations* you can add a Jira Cloud site (`https://<name>.atlassian.net`;
+other hosts are refused) with the e-mail address of your Atlassian account and an API token. Only
+then, and only to the sites you added, the app makes HTTPS requests to the Jira REST API
+(`/rest/api/3`), all from the app's Rust core, with the same timeouts and redirect rule as for Gitea:
+
+* testing the connection: `GET /myself` (the returned account id is kept in `integrations.json`,
+  to recognise your own tickets and changes);
+* for worktrees of expanded projects whose branch name contains something shaped like an issue key
+  (`ABC-123`), about once a minute and on window focus: the site's project keys (cached for ten
+  minutes) and, if the key's project exists, the issue's summary, status, type, priority and
+  assignee. Branch names without such a part are not sent anywhere;
+* in *New worktree from Jira ticket*: the search text (as JQL), and the chosen issue's description;
+* only after you confirm it in the ticket's context menu: the status change (transition).
+
+The requests carry your e-mail address and token (Basic auth), issue keys and the search text;
+nothing else from your machine is sent. Answers are kept in memory only.
+
+The **token** is stored like a Gitea token, under the account `jira:<site host>`. Removing a site
+in the dialog deletes its token as well.
+
+**Ticket files**: when you create a worktree from a ticket and keep *Save the ticket* on, the
+ticket's summary, details and description are written to `.shellharbor/ticket-<KEY>.md` inside that
+new worktree, and the line `.shellharbor/` is added to the repository's `.git/info/exclude` (a local,
+uncommitted file that applies to all worktrees of the repository), so git ignores the folder. No
+tracked file such as `.gitignore` is changed. Delete the folder (or the worktree) to remove it.
 
 ## Claude Code status (read only)
 
