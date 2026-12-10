@@ -1,0 +1,49 @@
+{
+  "version": 1,
+  "review": {
+    "mode": "include",
+    "templates": [
+      "infra",
+      "node",
+      "rust"
+    ],
+    "patterns": [
+      "*.conf",
+      "*.key",
+      "*.p12",
+      "*.pem",
+      "*.pfx",
+      ".claude/",
+      ".dockerignore",
+      ".editorconfig",
+      ".env*",
+      ".gitattributes",
+      ".gitea/",
+      ".githooks/",
+      ".github/",
+      ".gitignore",
+      ".mcp.json",
+      ".npmrc",
+      ".nvmrc",
+      "AGENTS.md",
+      "CLAUDE.md",
+      "Cargo.lock",
+      "Cargo.toml",
+      "Dockerfile*",
+      "appsettings*.json",
+      "build.rs",
+      "capabilities",
+      "deny.toml",
+      "docker-compose*.yaml",
+      "docker-compose*.yml",
+      "package-lock.json",
+      "package.json",
+      "scripts/",
+      "tauri.conf.json",
+      "tsconfig*.json",
+      "vite.config.*"
+    ]
+  },
+  "commands": [],
+  "automation": null
+}
