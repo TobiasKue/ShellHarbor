@@ -145,6 +145,13 @@ export function startForgePolling(): () => void {
   };
 }
 
+/** Polls one worktree now, past the cache (after creating its pull request). */
+export async function refreshForge(path: string) {
+  const x = findWorktree(path);
+  if (!x?.wt.branch || inflight.has(path)) return;
+  await poll(path, x.wt.branch, `${x.project.name} / ${x.wt.branch}`, true);
+}
+
 /** Opens a pull request or CI page in a browser tab of the worktree. */
 export function openForgePage(root: string, url: string) {
   if (!findWorktree(root)) return;
