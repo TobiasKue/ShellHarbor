@@ -6,7 +6,7 @@ import { agentDot, agentName, agentText, taskText } from "./lib/agent";
 import { moveKey, stepKey } from "./lib/order";
 import { SIDEBAR_DEFAULT, clampSidebarWidth, loadSidebarWidth, saveSidebarWidth } from "./lib/sidebarWidth";
 import { useShallow } from "zustand/react/shallow";
-import { api, type Project, type SessionInfo, type Worktree } from "./api";
+import { api, type CiInfo, type Project, type SessionInfo, type Worktree } from "./api";
 import {
   ORPHAN,
   activateSession,
@@ -186,7 +186,8 @@ function SessionRow({ x, group, active }: { x: SessionInfo; group: string; activ
   );
   const label = useStore((s) => sessionLabel(x, s));
   const agent = useStore((s) => s.agents[x.id]);
-  const dot = useStore(useShallow((s) => sessionDot(x, s)));
+  const dot = useStore(useShallow((s) => sessionDot(x, s, false)));
+  const unseen = useStore((s) => !!s.bell[x.id]);
   const tasks = agent && taskText(agent);
   const servers = useDevServers(useShallow((s) => liveServers(x.id, s).map((d) => d.url)));
   const subRunning = useSubagents((s) =>
@@ -213,6 +214,11 @@ function SessionRow({ x, group, active }: { x: SessionInfo; group: string; activ
         <span className="session-main">
           <span className={`dot dot-${dot.kind}`} title={dot.title} />
           <span className="row-label">{label}</span>
+          {unseen && (
+            <span className="new-tag" title={t("term.attention")}>
+              {t("term.new")}
+            </span>
+          )}
           {agent ? (
             <span className={`agent-state agent-${agentDot(agent)}`}>
               <span className={`agent-badge agent-is-${agent.agent}`}>{agentName(agent)}</span>
@@ -363,6 +369,11 @@ function GuestSubagents({ path }: { path: string }) {
  * Pull request and CI of the worktree's branch (Gitea), on a line of its own under the name:
  * a chip "#12" coloured by state, the CI dot and the PR title. Nothing without a configured host.
  */
+/** "CI ✓" etc.: a bare coloured dot was hard to tell apart from the session dots. */
+function ciMark(ci: CiInfo): string {
+  return { ok: "✓", pending: "…", fail: "✗" }[ciTone(ci)];
+}
+
 function ForgeLine({ path, isMain }: { path: string; isMain: boolean }) {
   const info = useForge((s) => s.info[path]);
   const error = useForge((s) => s.error[path]);
@@ -391,7 +402,7 @@ function ForgeLine({ path, isMain }: { path: string; isMain: boolean }) {
           title={ciTooltip(ci) + stale}
           onClick={(e) => (ci.url ? open(ci.url)(e) : e.stopPropagation())}
         >
-          <span className="forge-ci-dot" />
+          CI {ciMark(ci)}
         </button>
       )}
       {pr && (
@@ -417,7 +428,6 @@ function WorktreeRow({ p, wt }: { p: Project; wt: Worktree }) {
   const status = useStore((s) => s.status[wt.path]);
   const sessions = useStore(useShallow((s) => sessionsOf(wt.path, s)));
   const activeId = useStore((s) => (selected ? s.activeSession[wt.path] : undefined));
-  const attention = useStore((s) => sessions.some((x) => s.bell[x.id]));
   const servers = useDevServers((s) => sessions.flatMap((x) => liveServers(x.id, s).map((d) => d.url)).join("\n"));
   const name = wt.noGit ? t("common.folder") : (wt.branch ?? `(${wt.head?.slice(0, 7) ?? "detached"})`);
   const { handle, target, line } = useReorder(
@@ -444,7 +454,6 @@ function WorktreeRow({ p, wt }: { p: Project; wt: Worktree }) {
       >
         <span className={`wt-icon ${wt.isMain ? "is-main" : ""}`}>{wt.isMain ? "◆" : "◇"}</span>
         <span className="row-label">{name}</span>
-        {attention && !selected && <span className="dot dot-attention" />}
         {status && (
           <span className="git-badges">
             {status.conflicted > 0 && (
@@ -454,7 +463,7 @@ function WorktreeRow({ p, wt }: { p: Project; wt: Worktree }) {
             )}
             {status.changed + status.untracked > 0 && (
               <span className="badge badge-dirty" title={t("sidebar.changedFiles")}>
-                ●{status.changed + status.untracked}
+                ±{status.changed + status.untracked}
               </span>
             )}
             {status.ahead > 0 && (

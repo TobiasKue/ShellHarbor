@@ -336,34 +336,26 @@ body.resizing-col {
 }
 .forge-ci {
   flex: none;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 14px;
-  height: 14px;
-  padding: 0;
-  border: none;
-  border-radius: 50%;
+  padding: 0 6px;
+  border: 1px solid currentColor;
+  border-radius: 9px;
   background: transparent;
+  font: inherit;
+  font-size: 11px;
+  line-height: 16px;
   cursor: pointer;
 }
 .forge-ci:hover {
   background: var(--bg-active);
 }
-.forge-ci-dot {
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
+.forge-ci-ok {
+  color: var(--ok);
 }
-.forge-ci-ok .forge-ci-dot {
-  background: var(--ok);
+.forge-ci-pending {
+  color: var(--attention);
 }
-.forge-ci-pending .forge-ci-dot {
-  background: var(--attention);
-}
-.forge-ci-fail .forge-ci-dot {
-  background: var(--exited);
-  box-shadow: 0 0 5px var(--exited);
+.forge-ci-fail {
+  color: var(--exited);
 }
 .forge-title {
   min-width: 0;
@@ -388,6 +380,16 @@ body.resizing-col {
 .dot-attention {
   background: var(--attention);
   box-shadow: 0 0 6px var(--attention);
+}
+.new-tag {
+  flex: none;
+  padding: 0 5px;
+  border-radius: 8px;
+  background: var(--attention);
+  color: var(--bg);
+  font-size: 10px;
+  font-weight: 600;
+  line-height: 14px;
 }
 .dot-exited {
   background: var(--exited);

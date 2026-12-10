@@ -56,6 +56,7 @@ All notable changes to this project are documented here. The format follows
   app settings.
 
 ### Changed
+- Sidebar markers say what they are: changed files as `±n`, CI as a labelled chip (`CI ✓`, `CI …`, `CI ✗`), unseen output as a `new` tag; session dots show only the session's state and the extra dot on the worktree row is gone.
 - Clicking a session in the sidebar puts the keyboard focus into its terminal.
 
 - Project settings move into the repository, into a `.shellharbor/` folder meant to be committed:

@@ -219,9 +219,10 @@ export function sessionLabel(x: SessionInfo, s: State = get()): string {
 }
 
 /** Status dot of a terminal; an agent status takes precedence over output activity. */
-export function sessionDot(x: SessionInfo, s: State = get()): { kind: string; title: string } {
+/** Dot of a session; `withBell: false` shows the state only (the sidebar marks unseen output with its own tag). */
+export function sessionDot(x: SessionInfo, s: State = get(), withBell = true): { kind: string; title: string } {
   if (!x.alive) return { kind: "exited", title: t("term.exitedStatus", { code: x.exit_code ?? "?" }) };
-  if (s.bell[x.id]) return { kind: "attention", title: t("term.attention") };
+  if (withBell && s.bell[x.id]) return { kind: "attention", title: t("term.attention") };
   const c = s.agents[x.id];
   if (c) {
     const kind = { busy: "busy", attention: "attention", done: "done", idle: "idle" }[agentDot(c)];

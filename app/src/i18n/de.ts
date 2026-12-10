@@ -260,6 +260,7 @@ export const de = {
   "term.open": "Terminal öffnen",
   "term.exitedStatus": "beendet ({code})",
   "term.attention": "braucht Aufmerksamkeit",
+  "term.new": "neu",
   "term.active": "aktiv",
   "term.quiet": "ruhig",
   "dock.closeTab": "Schließen (⌘W)",

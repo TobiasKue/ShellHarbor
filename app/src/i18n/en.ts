@@ -256,6 +256,7 @@ export const en: Messages = {
   "term.open": "Open Terminal",
   "term.exitedStatus": "exited ({code})",
   "term.attention": "needs attention",
+  "term.new": "new",
   "term.active": "active",
   "term.quiet": "idle",
   "dock.closeTab": "Close (⌘W)",
