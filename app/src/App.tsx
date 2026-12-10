@@ -397,36 +397,41 @@ export function App() {
   return (
     <div className="app">
       <Sidebar />
-      <Workspace />
+      <div className="main-col">
+        <Workspace />
+        {/* Notices take their own strip under the workspace instead of covering the terminal. */}
+        <div className="notice-bar">
+          {disconnected && (
+            <div className="banner banner-error">
+              {t("app.disconnected")}
+              <button onClick={() => location.reload()}>{t("app.reconnect")}</button>
+            </div>
+          )}
+          {error && (
+            <div className="banner banner-error" role="alert">
+              <span className="banner-text">{error}</span>
+              <button onClick={() => useStore.setState({ error: null })}>OK</button>
+            </div>
+          )}
+          {info && (
+            <div className="banner banner-info" role="status">
+              <span className="banner-text">{info}</span>
+              <button onClick={() => useStore.setState({ info: null })}>OK</button>
+            </div>
+          )}
+          {restorable && (
+            <div className="banner banner-info">
+              {t("app.restore.question", { count: restorable.length })}
+              <button className="primary" onClick={() => void restoreSessions()}>
+                {t("app.restore.yes")}
+              </button>
+              <button onClick={() => useStore.setState({ restorable: null })}>{t("app.restore.no")}</button>
+            </div>
+          )}
+          <ChangesOffer />
+        </div>
+      </div>
       <WebLayer />
-      {disconnected && (
-        <div className="banner banner-error">
-          {t("app.disconnected")}
-          <button onClick={() => location.reload()}>{t("app.reconnect")}</button>
-        </div>
-      )}
-      {error && (
-        <div className="banner banner-error" role="alert">
-          <span className="banner-text">{error}</span>
-          <button onClick={() => useStore.setState({ error: null })}>OK</button>
-        </div>
-      )}
-      {info && (
-        <div className="banner banner-info" role="status">
-          <span className="banner-text">{info}</span>
-          <button onClick={() => useStore.setState({ info: null })}>OK</button>
-        </div>
-      )}
-      {restorable && (
-        <div className="banner banner-info">
-          {t("app.restore.question", { count: restorable.length })}
-          <button className="primary" onClick={() => void restoreSessions()}>
-            {t("app.restore.yes")}
-          </button>
-          <button onClick={() => useStore.setState({ restorable: null })}>{t("app.restore.no")}</button>
-        </div>
-      )}
-      <ChangesOffer />
       {showNewWorktree && <NewWorktreeDialog projectId={showNewWorktree} />}
       {showCommands && <CommandsDialog projectId={showCommands} />}
       {showCleanup && <CleanupDialog projectId={showCleanup} />}
