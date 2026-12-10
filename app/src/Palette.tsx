@@ -14,6 +14,7 @@ import { canShowChanges, showSessionChanges } from "./sessionChanges";
 import { useForge } from "./integrations";
 import { canCreatePr } from "./lib/pullRequest";
 import { jiraReady } from "./jira";
+import { openAutomationDialog } from "./automation";
 import { openTicketWorktree } from "./TicketWorktreeDialog";
 import {
   activateSession,
@@ -115,6 +116,13 @@ function gotoItems(): Item[] {
       label: t("jira.newWorktree"),
       detail: sel.project.name,
       run: () => openTicketWorktree(sel.project.id),
+    });
+  if (sel && !sel.wt.noGit)
+    items.push({
+      id: "cmd:automation",
+      label: t("auto.menu"),
+      detail: sel.project.name,
+      run: () => openAutomationDialog(sel.project.path),
     });
   items.push({
     id: "cmd:integrations",
