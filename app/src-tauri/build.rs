@@ -66,6 +66,19 @@ const COMMANDS: &[&str] = &[
     "gitea_remove_host",
     "gitea_test",
     "gitea_worktree",
+    "jira_sites",
+    "jira_save_site",
+    "jira_remove_site",
+    "jira_test",
+    "jira_worktree",
+    "jira_search",
+    "jira_transitions",
+    "jira_transition",
+    "jira_transition_to",
+    "jira_comments",
+    "jira_add_comment",
+    "jira_label_author",
+    "jira_ticket_file",
 ];
 
 fn main() {

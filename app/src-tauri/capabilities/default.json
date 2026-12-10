@@ -80,6 +80,19 @@
     "allow-gitea-save-host",
     "allow-gitea-remove-host",
     "allow-gitea-test",
-    "allow-gitea-worktree"
+    "allow-gitea-worktree",
+    "allow-jira-sites",
+    "allow-jira-save-site",
+    "allow-jira-remove-site",
+    "allow-jira-test",
+    "allow-jira-worktree",
+    "allow-jira-search",
+    "allow-jira-transitions",
+    "allow-jira-transition",
+    "allow-jira-transition-to",
+    "allow-jira-comments",
+    "allow-jira-add-comment",
+    "allow-jira-label-author",
+    "allow-jira-ticket-file"
   ]
 }
