@@ -1,5 +1,6 @@
 // State for the file side of a worktree: tree, git changes and the viewer panel.
 
+import { placeItem } from "./lib/previewTab";
 import { create } from "zustand";
 import { api, type Change, type Entry, type ReviewScope } from "./api";
 import { findWorktree, showError, useStore } from "./store";
@@ -14,10 +15,17 @@ export interface Side {
   label: string;
 }
 
-export type ViewerItem =
+export type ViewerItem = (
   | { kind: "file"; key: string; path: string; rel: string }
   | { kind: "diff"; key: string; path: string; rel: string; origRel: string | null; left: Side; right: Side }
-  | { kind: "merge"; key: string; path: string; rel: string };
+  | { kind: "merge"; key: string; path: string; rel: string }
+) & {
+  /**
+   * Preview tab (as in VS Code or Rider): the next item opened as a preview takes its place,
+   * until it is kept by a double click, an edit or opening it for good.
+   */
+  preview?: boolean;
+};
 
 interface Persisted {
   expanded: Record<string, string[]>; // worktree → expanded dirs
@@ -223,22 +231,34 @@ function viewerOf(root: string) {
   return get().viewer[root] ?? { items: [], active: null };
 }
 
-export function openItem(root: string, item: ViewerItem) {
+/**
+ * Opens `item` and makes it active. As a preview it replaces the current preview tab (unless
+ * that one has unsaved changes); opened for good, an existing preview of it is kept.
+ */
+export function openItem(root: string, item: ViewerItem, preview = false) {
   const v = viewerOf(root);
-  const items = v.items.some((i) => i.key === item.key) ? v.items : [...v.items, item];
+  const items = placeItem(v.items, item, preview, (key) => !!get().dirty[key]);
   set((s) => ({ viewer: { ...s.viewer, [root]: { items, active: item.key } } }));
 }
 
-export function openFile(root: string, path: string, line?: number, column = 1) {
-  openItem(root, { kind: "file", key: `file:${path}`, path, rel: relOf(root, path) });
+/** Keeps a preview tab open (double click on the tab, an edit). */
+export function pinItem(root: string, key: string) {
+  const v = viewerOf(root);
+  if (!v.items.some((i) => i.key === key && i.preview)) return;
+  const items = v.items.map((i) => (i.key === key ? { ...i, preview: false } : i));
+  set((s) => ({ viewer: { ...s.viewer, [root]: { ...v, items } } }));
+}
+
+export function openFile(root: string, path: string, line?: number, column = 1, preview = true) {
+  openItem(root, { kind: "file", key: `file:${path}`, path, rel: relOf(root, path) }, preview);
   if (line) set({ reveal: { path, line, column, nonce: Date.now() } });
 }
 
 /** Opens the fitting view for a change: diff, or the merge view for conflicts. */
-export function openChange(root: string, c: Change, mergeBase: string | null) {
+export function openChange(root: string, c: Change, mergeBase: string | null, preview = true) {
   const path = `${root}/${c.rel}`;
   if (c.area === "conflict") {
-    openItem(root, { kind: "merge", key: `merge:${path}`, path, rel: c.rel });
+    openItem(root, { kind: "merge", key: `merge:${path}`, path, rel: c.rel }, preview);
     return;
   }
   const sides: Record<string, [Side, Side]> = {
@@ -265,15 +285,19 @@ export function openChange(root: string, c: Change, mergeBase: string | null) {
     ],
   };
   const [left, right] = sides[c.area];
-  openItem(root, {
-    kind: "diff",
-    key: `diff:${c.area}:${left.rev}:${path}`,
-    path,
-    rel: c.rel,
-    origRel: c.orig,
-    left,
-    right,
-  });
+  openItem(
+    root,
+    {
+      kind: "diff",
+      key: `diff:${c.area}:${left.rev}:${path}`,
+      path,
+      rel: c.rel,
+      origRel: c.orig,
+      left,
+      right,
+    },
+    preview,
+  );
 }
 
 export function activateItem(root: string, key: string) {
@@ -295,6 +319,8 @@ export function closeItem(root: string, key: string) {
 
 export function setDirty(key: string, dirty: boolean) {
   if (!!get().dirty[key] !== dirty) set((s) => ({ dirty: { ...s.dirty, [key]: dirty } }));
+  // Editing keeps a preview tab.
+  if (dirty) for (const root of Object.keys(get().viewer)) pinItem(root, key);
 }
 
 export function statusColor(code: string | undefined): string | undefined {

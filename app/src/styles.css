@@ -2180,3 +2180,8 @@ button.review-done {
 .scope-collapse {
   margin-bottom: 6px;
 }
+
+/* Preview tab: replaced by the next preview until kept. */
+.tab-label.is-preview {
+  font-style: italic;
+}

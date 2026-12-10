@@ -19,7 +19,7 @@ import {
   useStore,
 } from "./store";
 import { getTerm } from "./terminals";
-import { useFiles, type ViewerItem } from "./files";
+import { pinItem, useFiles, type ViewerItem } from "./files";
 import { DocView, closeWithCheck, docLabel } from "./Viewer";
 import { toolLabel, ToolBadge, ToolView } from "./LeftPanel";
 import { t } from "./i18n";
@@ -236,7 +236,11 @@ function DocTabLabel({ root, docKey }: { root: string; docKey: string }) {
   if (!item) return <span className="tab-label">…</span>;
   const { label, title } = docLabel(item);
   return (
-    <span className="tab-label" title={title}>
+    <span
+      className={`tab-label ${item.preview ? "is-preview" : ""}`}
+      title={item.preview ? `${title}\n${t("tabs.previewHint")}` : title}
+      onDoubleClick={() => pinItem(root, docKey)}
+    >
       {label}
     </span>
   );

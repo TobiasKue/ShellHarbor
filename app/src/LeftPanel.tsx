@@ -52,6 +52,7 @@ function TreeNode({ root, entry, depth }: { root: string; entry: Entry; depth: n
         className={`row tree-row ${active ? "is-selected" : ""} ${entry.ignored ? "is-ignored" : ""}`}
         style={{ paddingLeft: 8 + depth * 12 }}
         onClick={() => (entry.isDir ? toggleDir(root, entry.path) : openFile(root, entry.path))}
+        onDoubleClick={() => !entry.isDir && openFile(root, entry.path, undefined, 1, false)}
         onContextMenu={(e) => {
           if (!entry.isDir || !scope) return;
           e.preventDefault();
@@ -126,6 +127,7 @@ function ChangeRow({ root, c, mergeBase }: { root: string; c: Change; mergeBase:
     <div
       className="row change-row"
       onClick={() => openChange(root, c, mergeBase)}
+      onDoubleClick={() => openChange(root, c, mergeBase, false)}
       title={c.orig ? `${c.orig} → ${c.rel}` : c.rel}
     >
       <span className="status-code" style={{ color }}>
@@ -516,7 +518,13 @@ function ReviewPane({ root }: { root: string }) {
   const row = (c: Change, isDone: boolean) => {
     const name = c.rel.split("/").pop();
     return (
-      <div key={c.rel} className="row change-row" onClick={() => openChange(root, c, mergeBase)} title={c.rel}>
+      <div
+        key={c.rel}
+        className="row change-row"
+        onClick={() => openChange(root, c, mergeBase)}
+        onDoubleClick={() => openChange(root, c, mergeBase, false)}
+        title={c.rel}
+      >
         <input
           type="checkbox"
           className="review-check"

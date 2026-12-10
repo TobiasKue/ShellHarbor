@@ -2,6 +2,7 @@
 // Tabs: `term:<id>`, `tool:<name>`, `doc:<viewer item key>`, `web:<id>`,
 // `sub:<claude session id>:<agent id>` (subagent transcript, see lib/subagents.ts).
 
+import { replacedPreview } from "./lib/previewTab";
 import { create } from "zustand";
 import * as L from "./lib/layout";
 import { activateItem, useFiles } from "./files";
@@ -148,6 +149,9 @@ useFiles.subscribe((s, p) => {
     const closing = !!pv && v.items.length < pv.items.length;
     // Any other viewer change is an open or activation of `active`.
     const opened = !closing && !!v.active;
+    // A preview tab replaced by the next preview keeps its place.
+    const replaced = pv && replacedPreview(pv.items, v.items);
+    if (replaced) withRoot(root, (n) => L.renameTab(n, `doc:${replaced[0]}`, `doc:${replaced[1]}`));
     if (opened && get().wt[root]?.docsHidden) showDocs(root);
     reconcileWorktree(root);
     if (opened) showTab(root, `doc:${v.active}`);

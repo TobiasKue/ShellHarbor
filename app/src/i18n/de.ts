@@ -224,6 +224,7 @@ export const de = {
   "review.collapse": "Zuklappen",
   "review.templateCount": { one: "1 Vorlage", other: "{count} Vorlagen" },
   "review.patternCount": { one: "1 Muster", other: "{count} Muster" },
+  "tabs.previewHint": "Vorschau: wird durch die nächste ersetzt. Doppelklick behält den Tab.",
   "review.templates": "Vorlagen",
   "review.detected": "erkannt",
   "review.adoptDetected": "Erkannte übernehmen ({list})",

@@ -8,6 +8,9 @@ All notable changes to this project are documented here. The format follows
 
 ### Added
 
+- Preview tab, as in VS Code or Rider: a file or diff opened with a single click (file tree,
+  changes, review, search, *Reviewed → Next*) shows in an italic tab that the next one replaces.
+  A double click on the tab or the entry, or an edit, keeps it open.
 - Review tab: once set up, the review rules fold into one line (mode, number of templates and
   patterns) with *Expand*; folded or not is remembered per project.
 - Integrations (opt-in): add Gitea hosts with an access token under *Integrations* (command

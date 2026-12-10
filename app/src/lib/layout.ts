@@ -147,6 +147,17 @@ function removeFromGroup(n: LNode, groupId: string, tab: string): LNode {
   });
 }
 
+/** Gives `from` the name `to` in place (a preview tab replaced by the next preview). */
+export function renameTab(n: LNode, from: string, to: string): LNode {
+  const g = groupOfTab(n, from);
+  if (!g || groupOfTab(n, to)) return n;
+  return updateGroup(n, g.id, (x) => ({
+    ...x,
+    tabs: x.tabs.map((t) => (t === from ? to : t)),
+    active: x.active === from ? to : x.active,
+  }));
+}
+
 /** Removes the tab wherever it is; empty groups disappear. */
 export function removeTab(n: LNode, tab: string): LNode {
   const g = groupOfTab(n, tab);
