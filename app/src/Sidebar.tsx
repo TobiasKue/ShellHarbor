@@ -373,6 +373,21 @@ function GuestSubagents({ path }: { path: string }) {
  * CI of the worktree's branch next to its name, in words ("CI ok", "CI läuft", "CI rot"):
  * a bare dot was hard to tell from the session dots, and "✗" looked like a close button.
  */
+/** "+ PR" next to the branch name while the branch has no pull request (not on the main worktree). */
+function PrOfferChip({ path, isMain }: { path: string; isMain: boolean }) {
+  const offer = useForge((s) => !!s.info[path] && !s.info[path]?.pr);
+  if (!offer || isMain) return null;
+  return (
+    <button
+      className="forge-chip forge-create"
+      title={t("pr.menu")}
+      onClick={(e) => (e.stopPropagation(), useStore.setState({ showCreatePr: path }))}
+    >
+      {t("pr.chip")}
+    </button>
+  );
+}
+
 function CiChip({ path }: { path: string }) {
   const ci = useForge((s) => s.info[path]?.ci);
   const error = useForge((s) => s.error[path]);
@@ -390,14 +405,12 @@ function CiChip({ path }: { path: string }) {
   );
 }
 
-function ForgeLine({ path, isMain }: { path: string; isMain: boolean }) {
+function ForgeLine({ path }: { path: string }) {
   const info = useForge((s) => s.info[path]);
   const error = useForge((s) => s.error[path]);
-  // No pull request yet: offer one (not on the main worktree, usually the default branch).
-  const offer = !!info && !info.pr && !isMain;
   const ticket = useHasTicket(path);
   const run = useHasRun(path);
-  if (!ticket && !run && (!info || (!info.pr && !offer))) return null;
+  if (!ticket && !run && !info?.pr) return null;
   const pr = info?.pr;
   const open = (url: string) => (e: React.MouseEvent) => (e.stopPropagation(), openForgePage(path, url));
   const stale = error ? `\n\n${t("forge.error", { error })}` : "";
@@ -415,15 +428,6 @@ function ForgeLine({ path, isMain }: { path: string; isMain: boolean }) {
         <span className="forge-title" title={pr.title}>
           {pr.title}
         </span>
-      )}
-      {offer && (
-        <button
-          className="forge-chip forge-create"
-          title={t("pr.menu")}
-          onClick={(e) => (e.stopPropagation(), useStore.setState({ showCreatePr: path }))}
-        >
-          {t("pr.chip")}
-        </button>
       )}
     </div>
   );
@@ -460,6 +464,7 @@ function WorktreeRow({ p, wt }: { p: Project; wt: Worktree }) {
       >
         <span className={`wt-icon ${wt.isMain ? "is-main" : ""}`}>{wt.isMain ? "◆" : "◇"}</span>
         <span className="row-label">{name}</span>
+        <PrOfferChip path={wt.path} isMain={wt.isMain} />
         <CiChip path={wt.path} />
         {status && (
           <span className="git-badges">
@@ -504,7 +509,7 @@ function WorktreeRow({ p, wt }: { p: Project; wt: Worktree }) {
           )}
         </span>
       </div>
-      {!wt.noGit && <ForgeLine path={wt.path} isMain={wt.isMain} />}
+      {!wt.noGit && <ForgeLine path={wt.path} />}
       {sessions.map((x) => (
         <SessionRow key={x.id} x={x} group={wt.path} active={x.id === activeId} />
       ))}
