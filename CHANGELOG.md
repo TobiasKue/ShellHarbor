@@ -68,6 +68,9 @@ All notable changes to this project are documented here. The format follows
   as `*.bak-<date>` in the state folder, and projects without settings get no folder. ShellHarbor
   adds nothing to `.gitignore` or `.git/info/exclude`; a file that cannot be read is shown with a
   warning and never overwritten. Changes on disk (a checkout, an edit) are picked up on window focus.
+- The user interface is type-checked with TypeScript 7 (the native compiler), up from 5.9. No
+  tool in `app/` uses the TypeScript API, so nothing else changes.
+- `windows-sys` 0.61 → 0.101 for the named-pipe and process code on Windows; no code changes.
 
 ### Fixed
 
