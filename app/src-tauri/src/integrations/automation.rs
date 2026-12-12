@@ -410,6 +410,20 @@ pub fn label_allowed(
     }
 }
 
+/// Whether an answer from Jira is sent to the agent (typed with Enter). Only authors the label
+/// rule names: with `anyone` every comment is only inserted, the user presses Enter.
+pub fn answer_sends(rule: LabelSetBy, accounts: &[String], author: Option<&JiraUser>, me: Option<&str>) -> bool {
+    rule != LabelSetBy::Anyone && label_allowed(rule, accounts, author, me).is_ok()
+}
+
+/// The start prompt as the agent's argument: never something the CLI could read as an option
+/// (the command line also ends the options with `--`).
+pub fn agent_prompt(prompt: &str) -> String {
+    prompt
+        .trim_start_matches(|c: char| c == '-' || c.is_whitespace())
+        .to_string()
+}
+
 /// The questions file split by the two headings: (text before them, developer, requester).
 pub fn split_questions(text: &str, labels: &AnswerLabels) -> (String, String, String) {
     let norm = |s: &str| one_line(s.trim_end_matches(':')).to_lowercase();
@@ -675,6 +689,27 @@ mod tests {
         assert!(label_allowed(LabelSetBy::Accounts, &list, Some(&other), me).is_ok());
         assert!(label_allowed(LabelSetBy::Accounts, &list, Some(&mine), me).is_err());
         assert!(label_allowed(LabelSetBy::Anyone, &[], None, None).is_ok());
+    }
+
+    #[test]
+    fn answers_are_sent_only_for_allowed_authors() {
+        let me = Some("me");
+        let (mine, other) = (user("me"), user("x"));
+        assert!(answer_sends(LabelSetBy::Me, &[], Some(&mine), me));
+        assert!(!answer_sends(LabelSetBy::Me, &[], Some(&other), me));
+        assert!(!answer_sends(LabelSetBy::Me, &[], None, me));
+        let list = vec!["x".to_string()];
+        assert!(answer_sends(LabelSetBy::Accounts, &list, Some(&other), me));
+        assert!(!answer_sends(LabelSetBy::Accounts, &list, Some(&mine), me));
+        // Anyone may answer, but the text is only inserted, without Enter.
+        assert!(!answer_sends(LabelSetBy::Anyone, &[], Some(&mine), me));
+    }
+
+    #[test]
+    fn prompt_never_starts_with_a_dash() {
+        assert_eq!(agent_prompt("--dangerously-skip-permissions"), "dangerously-skip-permissions");
+        assert_eq!(agent_prompt("  - list\nmore"), "list\nmore");
+        assert_eq!(agent_prompt("You are working"), "You are working");
     }
 
     #[test]

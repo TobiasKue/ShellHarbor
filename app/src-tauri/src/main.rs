@@ -18,6 +18,7 @@ mod repo_settings;
 mod reviews;
 mod snapshot;
 mod subagents;
+mod trust;
 mod windows;
 
 use daemon::{DaemonClient, OutputChannel};
