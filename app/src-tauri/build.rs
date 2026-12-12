@@ -19,6 +19,9 @@ const COMMANDS: &[&str] = &[
     "reorder_projects",
     "set_worktree_order",
     "set_project_commands",
+    "command_trusted",
+    "trust_command",
+    "run_saved_command",
     "set_review_scope",
     "review_state",
     "mark_reviewed",
@@ -87,6 +90,7 @@ const COMMANDS: &[&str] = &[
     "automation_settings",
     "automation_save_settings",
     "automation_recipe",
+    "automation_trust",
     "automation_save_recipe",
     "automation_overview",
     "automation_poll",
@@ -94,6 +98,7 @@ const COMMANDS: &[&str] = &[
     "automation_attach",
     "automation_dismiss",
     "automation_check",
+    "automation_delivered",
     "automation_finish",
 ];
 

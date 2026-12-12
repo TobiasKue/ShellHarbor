@@ -32,6 +32,7 @@ import { startForgePolling } from "./integrations";
 import { startJiraPolling } from "./jira";
 import { TicketWorktreeHost } from "./TicketWorktreeDialog";
 import { AutomationHost } from "./AutomationDialog";
+import { TrustDialog } from "./TrustDialog";
 import { startAutomation } from "./automation";
 import { ContextMenu } from "./ContextMenu";
 import { ChangesOffer } from "./ChangesOffer";
@@ -442,6 +443,7 @@ export function App() {
       {showCreatePr && <CreatePrDialog path={showCreatePr} />}
       <TicketWorktreeHost />
       <AutomationHost />
+      <TrustDialog />
       <ContextMenu />
       {palette && <Palette mode={palette} onClose={closePalette} />}
     </div>

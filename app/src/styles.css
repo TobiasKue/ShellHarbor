@@ -746,6 +746,38 @@ kbd {
   gap: 8px;
   margin-top: 6px;
 }
+.trust-dialog {
+  width: 640px;
+  max-height: 85vh;
+}
+.trust-dialog p {
+  margin: 0;
+}
+.trust-rows {
+  margin: 0;
+  overflow: auto;
+}
+.trust-rows dt {
+  color: var(--text-dim);
+  font-size: 12px;
+  margin-top: 8px;
+}
+.trust-rows dd {
+  margin: 2px 0 0;
+}
+.trust-rows pre {
+  margin: 0;
+  padding: 6px 8px;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  font-family: "SF Mono", Menlo, monospace;
+  font-size: 12px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  user-select: text;
+  -webkit-user-select: text;
+}
 .commands-hint {
   margin: 0;
   color: var(--text-dim);

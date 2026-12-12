@@ -2,6 +2,8 @@
 // backend's memory) and drives the runs (only the leading window): polls the recipes' JQL, starts
 // runs (worktree from the backend, terminal and agent here), hands the agent's questions to Jira
 // and answers back, and finishes a run once the agent is idle with commits ahead of its base.
+// The recipe comes from the repository: nothing is polled or started before the user trusted it
+// (`confirmRecipeTrust`; enforced by the backend, `src-tauri/src/trust.rs`).
 // See `src-tauri/src/integrations/automation_run.rs`.
 
 import { invoke } from "@tauri-apps/api/core";
@@ -10,9 +12,11 @@ import { api, errorText } from "./api";
 import { notifyForge } from "./notify";
 import {
   agentCommand,
+  answerReady,
   autoStarts,
   hasSlot,
   watchAgent,
+  type Answer,
   type AppSettings,
   type CheckResult,
   type Overview,
@@ -27,6 +31,7 @@ import { runTarget } from "./lib/notifyTarget";
 import { pasteBytes } from "./lib/pullRequest";
 import { newSession, refreshWorktrees, renameSession, showError, showInfo, useStore } from "./store";
 import { peekTerm } from "./terminals";
+import { askTrust } from "./trustPrompt";
 import { isLeader } from "./windows";
 import { t } from "./i18n";
 
@@ -38,11 +43,14 @@ export const automationApi = {
     invoke<RecipeView>("automation_save_recipe", { project, recipe }),
   overview: () => invoke<Overview>("automation_overview"),
   poll: (project: string) => invoke<ProjectAutomation>("automation_poll", { project }),
-  start: (project: string, key: string) => invoke<StartPlan>("automation_start", { project, key }),
+  trust: (project: string, hash: string) => invoke<RecipeView>("automation_trust", { project, hash }),
+  /** `auto`: started without a click (refused for held tickets and in click mode). */
+  start: (project: string, key: string, auto: boolean) => invoke<StartPlan>("automation_start", { project, key, auto }),
   attach: (key: string, session: number) => invoke<Run>("automation_attach", { key, session }),
   dismiss: (key: string) => invoke<void>("automation_dismiss", { key }),
   check: (key: string) => invoke<CheckResult>("automation_check", { key }),
   finish: (key: string) => invoke<Run>("automation_finish", { key }),
+  delivered: (key: string, upTo: number) => invoke<Run>("automation_delivered", { key, upTo }),
 };
 
 interface AutomationState {
@@ -91,7 +99,7 @@ let checking = false;
 async function pollProjects(force = false) {
   const { overview } = useAutomation.getState();
   for (const p of overview.projects) {
-    if (!p.enabled) continue;
+    if (!p.enabled || !p.trusted) continue;
     if (!force && Date.now() - (lastPoll.get(p.project) ?? 0) < POLL_MS) continue;
     lastPoll.set(p.project, Date.now());
     try {
@@ -103,7 +111,7 @@ async function pollProjects(force = false) {
   await reloadAutomation();
   const s = useAutomation.getState();
   for (const p of s.overview.projects)
-    for (const key of autoStarts(p, s.overview.runs, new Set(s.starting))) await startRun(p.project, key);
+    for (const key of autoStarts(p, s.overview.runs, new Set(s.starting))) await startRun(p.project, key, true);
 }
 
 /** Writes text into a terminal and presses Enter (answers for the agent). */
@@ -115,12 +123,49 @@ async function sendToSession(id: number, text: string) {
   await api.writeSession(id, "\r");
 }
 
+/** Writes text into a terminal without Enter: the user reads it and sends it. */
+async function insertIntoSession(id: number, text: string) {
+  const bracketed = peekTerm(id)?.term.modes.bracketedPasteMode ?? true;
+  await api.writeSession(id, pasteBytes(text, bracketed));
+}
+
+/** Answers already announced as waiting (`key:id`), so the notice comes once. */
+const pendingNoticed = new Set<string>();
+
+/**
+ * Hands Jira answers to the run's agent, only while it runs and waits for input. Answers of
+ * authors the label rule allows are sent with Enter, others only inserted. Until delivered they
+ * stay pending (the backend reads them again); a notice says why.
+ */
+async function deliverAnswers(run: Run, answers: Answer[]) {
+  const s = useStore.getState();
+  const session = run.session;
+  const ready = session !== null && answerReady(s.agents[session], !!s.sessions[session]?.alive, run.agent);
+  if (!ready) {
+    const fresh = answers.filter((a) => !pendingNoticed.has(`${run.key}:${a.id}`));
+    if (fresh.length) {
+      fresh.forEach((a) => pendingNoticed.add(`${run.key}:${a.id}`));
+      showInfo(t("auto.answerPending", { key: run.key, count: fresh.length }));
+    }
+    return;
+  }
+  for (const a of answers) {
+    if (a.send) await sendToSession(session, a.text);
+    else await insertIntoSession(session, a.text);
+    pendingNoticed.delete(`${run.key}:${a.id}`);
+  }
+  await automationApi.delivered(run.key, Math.max(...answers.map((a) => a.id)));
+  seenWorking.delete(run.key);
+  const inserted = answers.filter((a) => !a.send);
+  if (inserted.length)
+    showInfo(t("auto.answerInserted", { key: run.key, name: inserted.map((a) => a.author || "?").join(", ") }));
+}
+
 /** Questions to Jira, answers into the session, time limit, finished runs (leader only). */
 async function checkRuns() {
   if (checking) return;
   checking = true;
   try {
-    const store = useStore.getState();
     for (const run of useAutomation.getState().overview.runs) {
       if (run.state === "done") continue;
       try {
@@ -128,10 +173,7 @@ async function checkRuns() {
         if (res.posted) notify(run, t("auto.notifyQuestions", { key: run.key }));
         if (res.timeLimit) notify(run, t("auto.notifyTimeLimit", { key: run.key }));
         const session = res.run.session;
-        if (res.answers.length && session !== null && store.sessions[session]?.alive) {
-          for (const a of res.answers) await sendToSession(session, a);
-          seenWorking.delete(run.key);
-        }
+        if (res.answers.length) await deliverAnswers(res.run, res.answers);
         if (res.run.state === "running" && session !== null) await maybeFinish(res.run, session);
       } catch {
         /* network or Jira: try again next round */
@@ -193,12 +235,13 @@ function notify(run: Run, title: string) {
   );
 }
 
-/** Starts a run: worktree and ticket file (backend), then a terminal with the agent. */
-export async function startRun(projectPath: string, key: string) {
+/** Starts a run: worktree and ticket file (backend), then a terminal with the agent. `auto`: no
+ * click (the backend refuses held tickets). */
+export async function startRun(projectPath: string, key: string, auto = false) {
   if (useAutomation.getState().starting.includes(key)) return;
   useAutomation.setState((s) => ({ starting: [...s.starting, key] }));
   try {
-    const plan = await automationApi.start(projectPath, key);
+    const plan = await automationApi.start(projectPath, key, auto);
     const project = useStore.getState().projects.find((p) => p.path === projectPath);
     if (project) await refreshWorktrees(project);
     const x = await newSession(plan.run.worktree, project?.id);
@@ -218,8 +261,54 @@ export async function startRun(projectPath: string, key: string) {
   }
 }
 
-/** Start by click: respects the recipe's parallel limit. */
-export function startByClick(p: ProjectAutomation, key: string) {
+/**
+ * Shows the project's recipe in full and asks to trust it, unless this version is trusted
+ * already. Resolves whether it is trusted now.
+ */
+export async function confirmRecipeTrust(project: string): Promise<boolean> {
+  try {
+    const view = await automationApi.recipe(project);
+    if (view.trusted) return true;
+    if (!view.configured || view.error) {
+      if (view.error) showError(view.error);
+      return false;
+    }
+    const r = view.recipe;
+    const ok = await askTrust({
+      title: t("trust.recipeTitle"),
+      intro: t("trust.recipeIntro"),
+      rows: [
+        [t("trust.worktreeCommand"), r.worktreeCommand || t("trust.builtinWorktree")],
+        [t("trust.prompt"), r.prompt || t("trust.defaultPrompt")],
+        [t("trust.jql"), view.jql],
+        [t("trust.startMode"), t(`auto.startMode.${r.startMode}`)],
+        [
+          t("trust.labelSetBy"),
+          t(`auto.labelSetBy.${r.labelSetBy}`) + (r.labelAccounts.length ? `\n${r.labelAccounts.join(", ")}` : ""),
+        ],
+        [t("trust.site"), r.site || t("trust.firstSite")],
+        [t("trust.agent"), r.agent],
+        [
+          t("trust.transitions"),
+          [r.transitions.start, r.transitions.question, r.transitions.review]
+            .map((x, i) => `${[t("trust.onStart"), t("trust.onQuestion"), t("trust.onReview")][i]}: ${x || "–"}`)
+            .join("\n"),
+        ],
+      ],
+    });
+    if (!ok) return false;
+    await automationApi.trust(project, view.hash);
+    await recipeChanged(project);
+    return true;
+  } catch (e) {
+    showError(e);
+    return false;
+  }
+}
+
+/** Start by click: asks to trust the recipe first; respects the recipe's parallel limit. */
+export async function startByClick(p: ProjectAutomation, key: string) {
+  if (!p.trusted && !(await confirmRecipeTrust(p.project))) return;
   const { overview } = useAutomation.getState();
   if (!hasSlot(p, overview.runs)) {
     showInfo(t("auto.noSlot", { count: p.maxParallel }));

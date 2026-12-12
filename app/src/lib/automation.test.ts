@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { AgentStatus } from "../api";
 import {
   agentCommand,
+  answerReady,
   autoStarts,
   fromForm,
   hasSlot,
@@ -21,6 +22,7 @@ const project = (more: Partial<ProjectAutomation> = {}): ProjectAutomation => ({
   maxParallel: 2,
   timeLimitMinutes: 0,
   endAction: "offerPr",
+  trusted: true,
   recipeError: null,
   ready: ["A-1", "A-2", "A-3"].map((key) => ({
     site: "s",
@@ -29,6 +31,7 @@ const project = (more: Partial<ProjectAutomation> = {}): ProjectAutomation => ({
     url: "",
     status: "To Do",
     labeledBy: null,
+    held: null,
   })),
   skipped: [],
   pollError: null,
@@ -59,13 +62,13 @@ const run = (key: string, state: Run["state"], p = "/p"): Run => ({
   warning: null,
 });
 
-const status = (state: AgentStatus["state"]): AgentStatus => ({
-  agent: "claude",
+const status = (state: AgentStatus["state"], detail = "", agent = "claude"): AgentStatus => ({
+  agent,
   shellPid: 1,
   sessionId: "x",
   title: "",
   state,
-  detail: "",
+  detail,
   tool: null,
   activity: 0,
   turnStarted: 0,
@@ -83,6 +86,14 @@ describe("autoStarts", () => {
     expect(autoStarts(project(), [run("B-1", "running", "/other")], new Set())).toEqual(["A-1", "A-2"]);
   });
 
+  it("starts nothing for an untrusted recipe or a held ticket", () => {
+    expect(autoStarts(project({ trusted: false }), [], new Set())).toEqual([]);
+    const p = project();
+    p.ready[0].held = "dismissed";
+    p.ready[1].held = "failed";
+    expect(autoStarts(p, [], new Set())).toEqual(["A-3"]);
+  });
+
   it("starts nothing by click mode or when off", () => {
     expect(autoStarts(project({ startMode: "click" }), [], new Set())).toEqual([]);
     expect(autoStarts(project({ enabled: false }), [], new Set())).toEqual([]);
@@ -97,8 +108,15 @@ describe("autoStarts", () => {
 
 describe("agentCommand", () => {
   it("quotes the prompt as one POSIX argument and keeps line breaks", () => {
-    expect(agentCommand("claude", "Fix it's\nnow", "zsh")).toBe(`claude 'Fix it'\\''s\nnow'`);
-    expect(agentCommand("codex", "a $(rm) `x`", "bash")).toBe(`codex 'a $(rm) \`x\`'`);
+    expect(agentCommand("claude", "Fix it's\nnow", "zsh")).toBe(`claude -- 'Fix it'\\''s\nnow'`);
+    expect(agentCommand("codex", "a $(rm) `x`", "bash")).toBe(`codex -- 'a $(rm) \`x\`'`);
+  });
+
+  it("ends the options before the prompt and never passes a leading dash", () => {
+    expect(agentCommand("claude", "--dangerously-skip-permissions", "zsh")).toBe(
+      `claude -- 'dangerously-skip-permissions'`,
+    );
+    expect(agentCommand("codex", " -x", "bash")).toBe(`codex -- 'x'`);
   });
 
   it("drops control characters from the ticket text", () => {
@@ -114,6 +132,24 @@ describe("agentCommand", () => {
     expect(quotePrompt("x\\'; calc; #", "fish")).toBe(`'x\\\\\\'; calc; #'`);
     expect(quotePrompt('x" & calc & "%P%', "cmd.exe")).toBe(`"x & calc & P"`);
     expect(quotePrompt("Fix $(calc)", null)).toBe(`"Fix (calc)"`);
+  });
+});
+
+describe("answerReady", () => {
+  it("only when the run's agent runs and waits for input", () => {
+    expect(answerReady(status("idle"), true, "claude")).toBe(true);
+    expect(answerReady(status("done", "done"), true, "claude")).toBe(true);
+    expect(answerReady(status("waiting", "input"), true, "claude")).toBe(true);
+  });
+
+  it("not when it ended, works, asks for permission, has no status or is another program", () => {
+    expect(answerReady(status("ended"), true, "claude")).toBe(false);
+    expect(answerReady(status("working"), true, "claude")).toBe(false);
+    expect(answerReady(status("waiting", "permission"), true, "claude")).toBe(false);
+    expect(answerReady(status("done", "limit"), true, "claude")).toBe(false);
+    expect(answerReady(undefined, true, "claude")).toBe(false);
+    expect(answerReady(status("idle"), false, "claude")).toBe(false);
+    expect(answerReady(status("idle", "", "codex"), true, "claude")).toBe(false);
   });
 });
 

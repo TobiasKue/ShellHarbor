@@ -18,15 +18,18 @@ mod repo_settings;
 mod reviews;
 mod snapshot;
 mod subagents;
+mod trust;
 mod windows;
 
 use daemon::{DaemonClient, OutputChannel};
 use harbor_protocol::{Event, Request, SessionId, SessionInfo};
 use projects::{Project, ProjectStore, ReviewScope, SavedCommand};
 use reviews::{ReviewState, ReviewStore};
+use std::sync::Arc;
 #[cfg(target_os = "macos")]
 use tauri::menu::{Menu, MenuItem, PredefinedMenuItem, Submenu};
 use tauri::{Manager, State};
+use trust::TrustStore;
 
 type R<T> = Result<T, String>;
 
@@ -170,9 +173,61 @@ fn set_worktree_order(p: State<'_, ProjectStore>, id: String, paths: Vec<String>
     p.set_worktree_order(&id, paths)
 }
 
+/// Saves the commands from the commands dialog. New or changed ones were written by the user
+/// there and are trusted; unchanged ones keep their state.
 #[tauri::command]
-fn set_project_commands(p: State<'_, ProjectStore>, id: String, commands: Vec<SavedCommand>) -> R<Project> {
-    p.set_commands(&id, commands)
+fn set_project_commands(
+    p: State<'_, ProjectStore>,
+    t: State<'_, Arc<TrustStore>>,
+    id: String,
+    commands: Vec<SavedCommand>,
+) -> R<Project> {
+    trust::save_commands(&p, &t, &id, commands)
+}
+
+/// Whether a saved command (it comes from `.shellharbor/project.json`) is trusted on this machine.
+#[tauri::command]
+fn command_trusted(
+    p: State<'_, ProjectStore>,
+    t: State<'_, Arc<TrustStore>>,
+    id: String,
+    command: SavedCommand,
+) -> R<bool> {
+    let path = trust::listed_command(&p, &id, &command)?;
+    Ok(t.command_trusted(&path, &command))
+}
+
+/// Trusts a saved command the user was shown in full.
+#[tauri::command]
+fn trust_command(
+    p: State<'_, ProjectStore>,
+    t: State<'_, Arc<TrustStore>>,
+    id: String,
+    command: SavedCommand,
+) -> R<()> {
+    let path = trust::listed_command(&p, &id, &command)?;
+    t.trust(&path, trust::Kind::Command, &trust::command_hash(&command))
+}
+
+/// Types a saved command into a terminal; refused unless it is trusted. The only way the web view
+/// runs a saved command.
+#[tauri::command]
+async fn run_saved_command(
+    w: tauri::Window,
+    d: State<'_, DaemonClient>,
+    p: State<'_, ProjectStore>,
+    t: State<'_, Arc<TrustStore>>,
+    id: String,
+    session: SessionId,
+    command: SavedCommand,
+) -> R<()> {
+    let path = trust::listed_command(&p, &id, &command)?;
+    if !t.command_trusted(&path, &command) {
+        return Err("This saved command is not trusted yet".into());
+    }
+    // CR is what the Enter key sends.
+    d.write(w.label(), session, format!("{}\r", command.command).as_bytes())
+        .await
 }
 
 async fn blocking<T: Send + 'static>(f: impl FnOnce() -> R<T> + Send + 'static) -> R<T> {
@@ -520,6 +575,9 @@ fn main() {
             }
             app.manage(ProjectStore::load(harbor_protocol::state_dir().join("projects.json")));
             app.manage(ReviewStore::default());
+            app.manage(Arc::new(TrustStore::load(
+                harbor_protocol::state_dir().join("trust.json"),
+            )));
             app.manage(std::sync::Arc::new(integrations::Integrations::load(
                 harbor_protocol::state_dir().join("integrations.json"),
             )));
@@ -550,6 +608,9 @@ fn main() {
             reorder_projects,
             set_worktree_order,
             set_project_commands,
+            command_trusted,
+            trust_command,
+            run_saved_command,
             set_review_scope,
             review_state,
             mark_reviewed,
@@ -618,6 +679,7 @@ fn main() {
             integrations::automation_run::automation_settings,
             integrations::automation_run::automation_save_settings,
             integrations::automation_run::automation_recipe,
+            integrations::automation_run::automation_trust,
             integrations::automation_run::automation_save_recipe,
             integrations::automation_run::automation_overview,
             integrations::automation_run::automation_poll,
@@ -625,6 +687,7 @@ fn main() {
             integrations::automation_run::automation_attach,
             integrations::automation_run::automation_dismiss,
             integrations::automation_run::automation_check,
+            integrations::automation_run::automation_delivered,
             integrations::automation_run::automation_finish,
         ])
         .run(tauri::generate_context!())
