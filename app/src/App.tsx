@@ -38,7 +38,7 @@ import { ChangesOffer } from "./ChangesOffer";
 import { ask } from "@tauri-apps/plugin-dialog";
 import { Palette } from "./Palette";
 import { appCombo } from "./lib/keys";
-import { listenNotificationClicks, trackBadge } from "./notify";
+import { listenNotificationClicks, listenUnknownLinks, trackBadge } from "./notify";
 import { fileLinkCandidates } from "./lib/cwd";
 import { api } from "./api";
 import { openFile, reloadProjectSettings, useFiles } from "./files";
@@ -300,7 +300,8 @@ export function App() {
   const sessionIds = useStore((s) => Object.keys(s.sessions).join(","));
 
   useEffect(() => {
-    void loadAll();
+    // Links (shellharbor://open) that started the app wait until the sessions are known.
+    void loadAll().then(() => api.deepLinkReady().catch(() => {}));
     const stopWindows = startWindows(useStore.getState().selectedWorktree, claimShown);
     const stopClaims = [
       useLayout.subscribe(claimShown),
@@ -325,6 +326,7 @@ export function App() {
       listenHere("daemon-disconnected", () => useStore.setState({ disconnected: true })),
       listenHere("quit-requested", () => void requestQuit()),
       listenNotificationClicks(),
+      listenUnknownLinks(),
       getCurrentWindow().onCloseRequested(onCloseRequested),
     ];
     window.addEventListener("keydown", onKeyDown, true);

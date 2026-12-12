@@ -346,6 +346,8 @@ export const api = {
   search: (path: string, query: string, regex: boolean, caseSensitive: boolean) =>
     invoke<Hit[]>("search", { path, query, regex, caseSensitive }),
   quitApp: () => invoke<void>("quit_app"),
+  /** This page has loaded its sessions: open `shellharbor://open` links that arrived before. */
+  deepLinkReady: () => invoke<void>("deep_link_ready"),
   // Several app windows (see windows.ts, src-tauri/src/windows.rs).
   openWindow: (label: string | null) => invoke<string>("open_window", { label }),
   windowState: () =>
