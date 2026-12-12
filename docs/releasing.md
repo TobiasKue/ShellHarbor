@@ -9,10 +9,12 @@
    * `ShellHarbor-X.Y.Z-macos-arm64.zip` (macOS, Apple silicon)
    * `ShellHarbor-X.Y.Z-linux-x86_64.AppImage` and `shellharbor_X.Y.Z_amd64.deb` (Linux)
    * `ShellHarbor-X.Y.Z-windows-x64-setup.exe` (NSIS, per user) and `ShellHarbor-X.Y.Z-windows-x64.msi`
-5. Check that all five files are attached, then publish the draft.
+   * `THIRD_PARTY_NOTICES.md`
+4. Check that all six files are attached, then publish the draft.
 
-The builds are not signed or notarized yet: on macOS users open the app the first time with right
-click → *Open*, on Windows SmartScreen warns on the first start (*More info* → *Run anyway*).
+The builds are not signed or notarized yet (macOS: ad-hoc signature only): on macOS 15 and later
+users click *Open Anyway* under *System Settings → Privacy & Security* after the first attempt (on
+macOS 13 and 14 right click → *Open*), on Windows SmartScreen warns on the first start (*More info* → *Run anyway*).
 If the daemon protocol changed (`PROTOCOL_VERSION`), say in the release notes that users must stop
 the running daemon (`harbor-daemon stop`), which ends their terminals.
 
