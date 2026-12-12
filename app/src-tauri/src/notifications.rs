@@ -199,7 +199,9 @@ mod mac {
             let content = UNMutableNotificationContent::new();
             content.setTitle(&NSString::from_str(title));
             content.setBody(&NSString::from_str(body));
-            let id = NSString::from_str(&encode(click, SEQ.fetch_add(1, Ordering::Relaxed)));
+            // Unique across launches: a key from an earlier run must not replace its notification.
+            let seq = (u64::from(std::process::id()) << 32) | SEQ.fetch_add(1, Ordering::Relaxed);
+            let id = NSString::from_str(&encode(click, seq));
             let request = UNNotificationRequest::requestWithIdentifier_content_trigger(&id, &content, None);
             let tx = Mutex::new(Some(tx));
             let block = RcBlock::new(move |err: *mut NSError| {
