@@ -92,18 +92,18 @@ fn parent_pid(pid: u32) -> Option<u32> {
 
 /// Windows: one Toolhelp32 snapshot per call of [`statuses`], not per lookup.
 #[cfg(windows)]
-fn parent_lookup() -> impl Fn(u32) -> Option<u32> {
+pub fn parent_lookup() -> impl Fn(u32) -> Option<u32> {
     let procs = harbor_protocol::process::snapshot();
     move |pid| harbor_protocol::process::parent_in(&procs, pid)
 }
 
 #[cfg(unix)]
-fn parent_lookup() -> impl Fn(u32) -> Option<u32> {
+pub fn parent_lookup() -> impl Fn(u32) -> Option<u32> {
     parent_pid
 }
 
 /// The first of `shells` found among `pid` and its ancestors.
-fn owning_shell(pid: u32, shells: &[u32], parent: impl Fn(u32) -> Option<u32>) -> Option<u32> {
+pub fn owning_shell(pid: u32, shells: &[u32], parent: impl Fn(u32) -> Option<u32>) -> Option<u32> {
     let mut p = pid;
     for _ in 0..32 {
         if shells.contains(&p) {
@@ -124,13 +124,18 @@ fn now_s() -> u64 {
         .unwrap_or(0)
 }
 
+/// Is the file a current session (format v2, not ended, recently updated)?
+fn is_live(f: &StatusFile, now: u64) -> bool {
+    f.v == 2 && f.state != "ended" && now.saturating_sub(f.updated) <= MAX_AGE_S
+}
+
 fn pick(files: Vec<StatusFile>, shells: &[u32], parent: impl Fn(u32) -> Option<u32>) -> Vec<ClaudeStatus> {
     let now = now_s();
     // Per terminal the most recently updated session (after `/clear` or a restart
     // of claude, the old file may still be around).
     let mut best: HashMap<u32, StatusFile> = HashMap::new();
     for f in files {
-        if f.v != 2 || f.state == "ended" || now.saturating_sub(f.updated) > MAX_AGE_S {
+        if !is_live(&f, now) {
             continue;
         }
         let Some(pid) = f.pid else { continue };
@@ -162,18 +167,35 @@ fn pick(files: Vec<StatusFile>, shells: &[u32], parent: impl Fn(u32) -> Option<u
     out
 }
 
-/// Claude sessions running in the terminals with these shell pids.
-pub fn statuses(shells: &[u32]) -> Vec<ClaudeStatus> {
+fn read_files() -> Vec<StatusFile> {
     let Ok(dir) = std::fs::read_dir(status_dir().join("sessions")) else {
         return Vec::new();
     };
-    let files = dir
-        .flatten()
+    dir.flatten()
         .filter(|e| e.file_name().to_string_lossy().ends_with(".json"))
         .filter_map(|e| std::fs::read(e.path()).ok())
         .filter_map(|b| serde_json::from_slice::<StatusFile>(&b).ok())
-        .collect();
-    pick(files, shells, parent_lookup())
+        .collect()
+}
+
+/// Claude sessions running in the terminals with these shell pids.
+pub fn statuses(shells: &[u32]) -> Vec<ClaudeStatus> {
+    pick(read_files(), shells, parent_lookup())
+}
+
+/// Pid of the Claude process of the live session with this id (most recently updated file).
+fn pid_in(files: Vec<StatusFile>, session_id: &str) -> Option<u32> {
+    let now = now_s();
+    files
+        .into_iter()
+        .filter(|f| f.id == session_id && is_live(f, now))
+        .max_by_key(|f| f.updated)
+        .and_then(|f| f.pid)
+}
+
+/// Pid of the Claude process running the session `session_id`, from SessionPulse's files.
+pub fn pid_of_session(session_id: &str) -> Option<u32> {
+    pid_in(read_files(), session_id)
 }
 
 #[cfg(test)]
@@ -217,6 +239,23 @@ mod tests {
         assert_eq!(out.len(), 1);
         assert_eq!((out[0].shell_pid, out[0].session_id.as_str()), (100, "new"));
         assert_eq!((out[0].agent, out[0].title.as_str()), ("claude", "folder"));
+    }
+
+    #[test]
+    fn pid_of_live_session() {
+        let now = now_s();
+        let files = || {
+            vec![
+                file("a", 300, "done", now - 50),
+                file("a", 301, "working", now - 5),
+                file("b", 400, "ended", now),
+                file("c", 500, "working", now - MAX_AGE_S - 10),
+            ]
+        };
+        assert_eq!(pid_in(files(), "a"), Some(301));
+        assert_eq!(pid_in(files(), "b"), None);
+        assert_eq!(pid_in(files(), "c"), None);
+        assert_eq!(pid_in(files(), "x"), None);
     }
 
     #[test]
