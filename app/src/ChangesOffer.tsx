@@ -12,13 +12,16 @@ export function ChangesOffer() {
   const snap = pickSnapshot(x?.meta)?.snap;
   if (!offer || !x || !snap) return null;
   const dismiss = () => useChangesOffer.setState({ offer: null });
+  // The whole strip shows the changes; only the button on the right closes it.
   return (
-    <div className="banner banner-info banner-bottom">
+    <div
+      className="banner banner-info banner-bottom banner-action"
+      role="button"
+      title={t("since.offerShow")}
+      onClick={() => void showSessionChanges(offer.id)}
+    >
       <span className="banner-text">{t("since.offer", { name, count: offer.count, time: sinceTime(snap.at) })}</span>
-      <button className="primary" onClick={() => void showSessionChanges(offer.id)}>
-        {t("since.offerShow")}
-      </button>
-      <button onClick={dismiss}>{t("common.close")}</button>
+      <button onClick={(e) => (e.stopPropagation(), dismiss())}>{t("common.close")}</button>
     </div>
   );
 }

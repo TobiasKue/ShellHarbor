@@ -62,7 +62,7 @@ All notable changes to this project are documented here. The format follows
   app settings.
 
 ### Changed
-- Notices (agent finished, errors, restore offer) sit in their own strip under the workspace instead of floating over the terminal.
+- Notices (agent finished, errors, restore offer) sit in their own strip under the workspace instead of floating over the terminal; a click on the "done" notice shows the changes, only the button on the right closes it.
 - Sidebar markers say what they are: changed files as `±n`, CI in words and the `+ PR` offer next to the branch name (`CI ok`, `CI running`, `CI failed`), unseen output as a `new` tag; session dots show only the session's state and the extra dot on the worktree row is gone.
 - Clicking a session in the sidebar puts the keyboard focus into its terminal.
 

@@ -419,6 +419,12 @@ body.resizing-col {
   border-width: 1px 0 0;
   padding: 6px 12px;
 }
+.banner-action {
+  cursor: pointer;
+}
+.banner-action:hover {
+  filter: brightness(1.15);
+}
 .notice-bar .banner-text {
   flex: 1;
   min-width: 0;
