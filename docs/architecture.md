@@ -150,6 +150,32 @@ and on Windows and Linux, the notification plugin posts instead; there a click o
 the app (toast activation on Windows and XDG actions on Linux would need their own activation
 handling). A click that launches a quit app opens nothing.
 
+## Opening a session from other apps
+
+Other tools (e.g. SessionPulse's status keypad) open the terminal of a Claude Code session with a
+URL (`src-tauri/src/deeplink.rs`):
+
+```
+shellharbor://open?claudeSession=<Claude session id>&pid=<pid of the claude process>
+```
+
+- Both parameters are optional, at least one must be present. `claudeSession` is the session id
+  Claude Code reports to hooks (`[A-Za-z0-9_-]`, at most 128 characters); `pid` is a decimal
+  process id (`CLAUDE_PID`, or any process running inside the terminal). Unknown parameters are
+  ignored; a malformed or repeated known one makes ShellHarbor ignore the link (it only comes to
+  the front). Nothing from the URL is executed or used as a path.
+- Resolution: the terminal whose shell runs the Claude process of `claudeSession` (looked up in
+  SessionPulse's status files, as for the sidebar status), else the terminal whose shell is `pid`
+  or one of its ancestors.
+- Found: ShellHarbor comes to the front, the window that shows the terminal (else the focused
+  window, else `main`) selects its worktree, restores it if minimized, activates it and focuses
+  the terminal. Not found: ShellHarbor comes to the front with a short notice, no dialog.
+- A link that starts ShellHarbor is opened once the sessions are loaded.
+- Registration: the scheme is declared in `tauri.conf.json` (`plugins.deep-link`); the bundle
+  registers it (macOS `CFBundleURLTypes` in Info.plist, the Windows installer, the Linux desktop
+  file), and on Windows and Linux the app registers it again at start. There a link starts a
+  second process, which hands it to the running app (single-instance plugin) and exits.
+
 ## Decisions
 
 | Topic | Decision | Reason |

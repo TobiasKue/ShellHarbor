@@ -53,6 +53,8 @@ stop them; the next start reattaches with the full scrollback.
   tool, waiting for permission or an answer, finished), task progress and session title; waiting
   and finished sessions raise a notification. ⌘J jumps to the next waiting session across all
   projects and worktrees (oldest first), then to those that finished while you looked elsewhere.
+  Other tools open a session's terminal with `shellharbor://open?claudeSession=<id>&pid=<pid>`
+  (see [docs/architecture.md](docs/architecture.md#opening-a-session-from-other-apps)).
 * **Claude Code subagents.** Below such a terminal the subagents of its Claude session are listed
   with status and running time; a click opens a live, read-only transcript in a tab (task,
   assistant text, tool calls with expandable results, final report). Subagents run inside the
