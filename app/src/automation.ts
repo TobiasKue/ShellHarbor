@@ -72,7 +72,6 @@ const POLL_MS = 120_000;
 const CHECK_MS = 15_000;
 /** The agent must stay idle this long before a run counts as finished. */
 const QUIET_MS = 20_000;
-const windows = navigator.userAgent.includes("Windows");
 
 export async function reloadAutomation() {
   try {
@@ -207,8 +206,9 @@ export async function startRun(projectPath: string, key: string) {
     await renameSession(x.id, key);
     await automationApi.attach(key, x.id);
     seenWorking.delete(key);
-    // The shell reads the line once it is ready; CR is what the Enter key sends.
-    await api.writeSession(x.id, agentCommand(plan.run.agent, plan.prompt, windows) + "\r");
+    // The shell reads the line once it is ready; CR is what the Enter key sends. The prompt is
+    // quoted for the shell the new terminal runs (its foreground process).
+    await api.writeSession(x.id, agentCommand(plan.run.agent, plan.prompt, x.foreground) + "\r");
     if (plan.run.warning) showInfo(t("auto.warning", { key, warning: plan.run.warning }));
   } catch (e) {
     showError(t("auto.startFailed", { key, error: errorText(e) }));
