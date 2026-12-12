@@ -312,9 +312,26 @@ export function selectWorktree(path: string) {
 export function activateSession(id: number) {
   const x = get().sessions[id];
   if (!x) return;
+  if (x.meta?.minimized) void patchSessionMeta(id, { minimized: false });
   const path = groupOf(x);
   set((s) => ({ selectedWorktree: path, activeSession: { ...s.activeSession, [path]: id } }));
   clearBell(id);
+}
+
+/** Takes a session's tab away; it keeps running and opens again from the sidebar. */
+export function minimizeSession(id: number) {
+  const x = get().sessions[id];
+  if (!x) return;
+  const path = groupOf(x);
+  void patchSessionMeta(id, { minimized: true });
+  if (get().activeSession[path] !== id) return;
+  const next = sessionsOf(path).find((y) => y.id !== id && !y.meta?.minimized);
+  set((s) => {
+    const activeSession = { ...s.activeSession };
+    if (next) activeSession[path] = next.id;
+    else delete activeSession[path];
+    return { activeSession };
+  });
 }
 
 export function clearBell(id: number) {

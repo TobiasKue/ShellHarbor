@@ -8,7 +8,7 @@ import { api, type AgentStatus, type SessionInfo } from "./api";
 import { setCompareBase } from "./files";
 import { showTool } from "./layout";
 import { agentSnapshotDue, pickSnapshot, sinceBase } from "./lib/since";
-import { activateSession, findWorktree, patchSessionMeta, showError, useStore } from "./store";
+import { activateSession, findWorktree, minimizeSession, patchSessionMeta, showError, useStore } from "./store";
 import { t } from "./i18n";
 import { isLeader } from "./windows";
 
@@ -95,5 +95,11 @@ export async function offerChanges(id: number) {
 /** Context menu of a terminal (tab or sidebar row). */
 export function openSessionMenu(e: React.MouseEvent, id: number) {
   const x = useStore.getState().sessions[id];
-  openMenu(e, canShowChanges(x) ? [{ label: t("since.show"), run: () => void showSessionChanges(id) }] : []);
+  if (!x) return;
+  openMenu(e, [
+    x.meta?.minimized
+      ? { label: t("term.restore"), run: () => activateSession(id) }
+      : { label: t("term.minimize"), run: () => minimizeSession(id) },
+    ...(canShowChanges(x) ? [{ label: t("since.show"), run: () => void showSessionChanges(id) }] : []),
+  ]);
 }

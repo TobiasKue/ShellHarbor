@@ -206,7 +206,7 @@ function SessionRow({ x, group, active }: { x: SessionInfo; group: string; activ
       <div
         {...handle}
         {...target}
-        className={`row session-row ${active ? "is-active" : ""} ${line}`}
+        className={`row session-row ${active ? "is-active" : ""} ${x.meta?.minimized ? "is-minimized" : ""} ${line}`}
         onClick={() => (activateSession(x.id), focusTerminal(x.id))}
         onContextMenu={(e) => openSessionMenu(e, x.id)}
         title={agent ? `${agentName(agent)}: ${stateText} · ${x.cwd}` : x.cwd}

@@ -61,7 +61,10 @@ share(
 
 // ---------- inputs from the other stores ----------
 
-const termRefs = (root: string) => sessionsOf(root).map((x) => `term:${x.id}`);
+const termRefs = (root: string) =>
+  sessionsOf(root)
+    .filter((x) => !x.meta?.minimized)
+    .map((x) => `term:${x.id}`);
 const docRefs = (root: string) => (useFiles.getState().viewer[root]?.items ?? []).map((i) => `doc:${i.key}`);
 
 function toolRefs(root: string): string[] {

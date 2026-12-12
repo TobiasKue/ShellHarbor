@@ -7,6 +7,7 @@ import { ask } from "@tauri-apps/plugin-dialog";
 import type { SessionInfo, Worktree } from "./api";
 import {
   activateSession,
+  minimizeSession,
   closeSession,
   findWorktree,
   newSession,
@@ -169,6 +170,20 @@ function TermPane({ root, id }: { root: string; id: number }) {
   return x ? <TerminalView key={id} x={x} focused={focused} /> : null;
 }
 
+/** "–": hides the terminal, which keeps running and opens again from the sidebar. */
+function MinimizeButton({ id }: { id: number }) {
+  return (
+    <button
+      className="tab-close tab-minimize"
+      title={t("term.minimizeHint")}
+      onMouseDown={(e) => e.stopPropagation()}
+      onClick={(e) => (e.stopPropagation(), minimizeSession(id))}
+    >
+      –
+    </button>
+  );
+}
+
 function GridCell({ root, id }: { root: string; id: number }) {
   const x = useStore((s) => s.sessions[id]);
   const active = useStore((s) => s.activeSession[root] === id);
@@ -180,6 +195,7 @@ function GridCell({ root, id }: { root: string; id: number }) {
       <div className="grid-cell-head" onMouseDown={() => activateSession(x.id)}>
         <span className={`dot dot-${dot.kind}`} />
         <span className="tab-label">{label}</span>
+        <MinimizeButton id={x.id} />
         <button className="tab-close" onClick={() => void confirmClose(x)}>
           ×
         </button>
@@ -313,6 +329,7 @@ function TabHead({
       onContextMenu={(e) => isTerm(tab) && openSessionMenu(e, Number(tab.slice(5)))}
     >
       <TabLabel root={root} tab={tab} />
+      {isTerm(tab) && <MinimizeButton id={Number(tab.slice(5))} />}
       <button
         className={`tab-close ${dirty ? "is-dirty" : ""}`}
         title={t("dock.closeTab")}

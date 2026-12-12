@@ -8,6 +8,8 @@ export interface SessionMeta extends SnapshotMeta {
   title?: string;
   /** Position among the worktree's terminals (sidebar drag and drop); unset = by creation time, after ranked ones. */
   order?: number;
+  /** Hidden from the terminal area but still running and listed in the sidebar. */
+  minimized?: boolean;
 }
 
 export interface SessionInfo {

@@ -7,6 +7,7 @@ All notable changes to this project are documented here. The format follows
 ## [Unreleased]
 
 ### Added
+- Minimize a terminal ("–" on its tab or the context menu): its tab goes away, it keeps running, and a click on it in the sidebar opens it again.
 
 - A click on a notification (macOS app) brings ShellHarbor to the front and opens what it is
   about: the session with its terminal focused, or for pull request, CI and automation news the

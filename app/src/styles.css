@@ -1104,6 +1104,13 @@ body.is-resizing .editor-host {
   flex-direction: column;
   background: var(--bg);
 }
+.tab-minimize {
+  font-weight: 600;
+}
+.session-row.is-minimized .row-label {
+  color: var(--text-faint);
+  font-style: italic;
+}
 .tab-close.is-dirty {
   visibility: visible;
   color: var(--attention);
