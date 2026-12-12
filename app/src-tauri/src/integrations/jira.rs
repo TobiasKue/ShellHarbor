@@ -596,9 +596,11 @@ pub(crate) fn write_ticket_file(worktree: &Path, key: &str, content: &str) -> R<
     if !worktree.is_absolute() || !worktree.is_dir() {
         return Err("The worktree folder does not exist".into());
     }
+    let rel = format!("{TICKET_DIR}/ticket-{key}.md");
+    // The repository could bring `.shellharbor` or the file as a link to somewhere outside.
+    crate::repo_settings::reject_links(worktree, Path::new(&rel))?;
     let dir = worktree.join(TICKET_DIR);
     std::fs::create_dir_all(&dir).map_err(|e| format!("{}: {e}", dir.display()))?;
-    let rel = format!("{TICKET_DIR}/ticket-{key}.md");
     std::fs::write(worktree.join(&rel), content).map_err(|e| format!("{rel}: {e}"))?;
     Ok(rel)
 }
@@ -1381,6 +1383,26 @@ mod tests {
 
         assert!(write_ticket_file(&wt, "../x", "").is_err());
         assert!(write_ticket_file(Path::new("relative"), "DEMO-1", "").is_err());
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn ticket_file_does_not_follow_links() {
+        use std::os::unix::fs::symlink;
+        let dir = tempfile::tempdir().unwrap();
+        let (wt, rc) = (dir.path().join("wt"), dir.path().join("rc"));
+        std::fs::create_dir_all(wt.join(TICKET_DIR)).unwrap();
+        std::fs::write(&rc, "keep\n").unwrap();
+        symlink(&rc, wt.join(TICKET_DIR).join("ticket-DEMO-1.md")).unwrap();
+        assert!(write_ticket_file(&wt, "DEMO-1", "# x\n").is_err());
+        assert_eq!(std::fs::read_to_string(&rc).unwrap(), "keep\n");
+
+        let (other, out) = (dir.path().join("other"), dir.path().join("out"));
+        std::fs::create_dir_all(&other).unwrap();
+        std::fs::create_dir_all(&out).unwrap();
+        symlink(&out, other.join(TICKET_DIR)).unwrap();
+        assert!(write_ticket_file(&other, "DEMO-1", "# x\n").is_err());
+        assert!(std::fs::read_dir(&out).unwrap().next().is_none());
     }
 
     #[test]

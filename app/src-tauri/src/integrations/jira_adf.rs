@@ -166,7 +166,8 @@ fn inline(n: &Value) -> String {
             )
         }
         "hardBreak" => "\n".into(),
-        "mention" => attr_str(n, "text").unwrap_or("@?").to_string(),
+        // No names: descriptions land in a ticket file meant to be committed.
+        "mention" => "@user".into(),
         "emoji" => attr_str(n, "text")
             .or_else(|| attr_str(n, "shortName"))
             .unwrap_or("")
@@ -441,7 +442,7 @@ Second line after a break.
 validate(form);
 ```
 
-> Mentioned by @Alex Example
+> Mentioned by @user
 
 ---
 

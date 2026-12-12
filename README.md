@@ -69,6 +69,23 @@ stop them; the next start reattaches with the full scrollback.
   of the selected worktree. Stored with the review scope in `.shellharbor/project.json` in the
   repository, review marks in `.shellharbor/reviews.json` of each worktree; commit them to share
   them with your team, or ignore the folder yourself.
+* **Gitea pull requests and CI** (opt-in, *Integrations*). Under each worktree its branch's pull
+  request (number, state, review mark) and CI state; notifications when CI turns red or a review
+  arrives. *Push and Create Pull Request* pushes the branch and opens the pull request after you
+  confirm it. The Review tab lists the pull request's line comments by file and line and can type
+  them into the worktree's Claude terminal. "Clean up merged worktrees" also finds branches merged
+  through a pull request (squash and rebase merges included).
+* **Jira Cloud tickets** (opt-in, *Integrations*). A worktree whose branch names a ticket
+  (`feature/ABC-123-…`) shows a chip with its key, status and summary; a click opens the ticket, the
+  context menu moves it to another status after a confirmation. *New Worktree from Jira Ticket*
+  searches tickets, proposes the branch, can save the ticket as `.shellharbor/ticket-<KEY>.md` and
+  start Claude Code on it.
+* **Ticket automation** (opt-in per project). Tickets matching the project's recipe (JQL and label)
+  show as *ready*; a start (by click, or automatically once you trusted the recipe) creates the
+  worktree, moves the ticket and runs Claude Code or Codex with the ticket. Questions of the agent
+  are posted to Jira, answers typed into the session; at the end the ticket moves to review and the
+  pull request is a click away. The recipe lives in `.shellharbor/project.json`; it runs only after
+  you confirmed it on this machine with its full command and prompt, and again after every change.
 * **Dev servers.** A local URL printed in a terminal (`http://localhost:5173` from Vite, Next,
   `ng serve`, ASP.NET, Django …) appears as a chip next to the terminal while the server runs; a
   click opens it in a browser tab of the worktree. The command palette lists which port belongs to
@@ -88,12 +105,14 @@ stop them; the next start reattaches with the full scrollback.
 * Windows 10 (1809) or later, x86_64, with the WebView2 runtime (part of Windows 11; the installer
   fetches it on Windows 10 if missing)
 * git (on Linux and Windows: on your `PATH`, e.g. Git for Windows)
+* for Gitea and Jira tokens on Linux: a Secret Service provider such as GNOME Keyring or KWallet
 
 ## Installation
 
 **macOS:** download `ShellHarbor-X.Y.Z-macos-arm64.zip` from the [releases](../../releases), unpack it
-and move the app to *Applications*. The app is not signed yet: open it the first time with a right
-click → *Open*.
+and move the app to *Applications*. The app is only ad-hoc signed, not notarized: on macOS 15 and
+later the first start is refused; then click *Open Anyway* next to the message about ShellHarbor
+under *System Settings → Privacy & Security* (on macOS 13 and 14 a right click → *Open* is enough).
 
 **Linux:** download from the [releases](../../releases) either the Debian package or the AppImage:
 
@@ -159,7 +178,7 @@ through the named pipe `\\.\pipe\shellharbor-<user>`, which only your account ca
 State, settings and the log live in `~/Library/Application Support/ShellHarbor/` on macOS, in
 `$XDG_STATE_HOME/shellharbor/` (default `~/.local/state/shellharbor/`) on Linux and in
 `%LOCALAPPDATA%\ShellHarbor\` on Windows. The app has no telemetry, update check or account;
-it uses the network only where you direct it (browser tabs, remote images in a previewed file,
+it uses the network only where you direct it (browser tabs, `https://` images in a previewed file,
 Gitea hosts and Jira Cloud sites you add under *Integrations*),
 see [docs/privacy.md](docs/privacy.md).
 
@@ -178,8 +197,10 @@ environment, git and the review pattern rules. What is stored and where:
 * **A command is not found in a terminal but works in Terminal.app:** your
   `PATH` is set in a file a login shell does not read. Put it in `.zprofile`
   or `.zshrc`, then open a new terminal.
-* **The app does not open ("unidentified developer"):** right click → *Open*
-  the first time. On Windows ("Windows protected your PC"): *More info* → *Run anyway*.
+* **The app does not open ("unidentified developer", "cannot be verified"):** on macOS 15 and later
+  click *Open Anyway* under *System Settings → Privacy & Security* after the first attempt; on
+  macOS 13 and 14 right click → *Open*. On Windows ("Windows protected your PC"): *More info* →
+  *Run anyway*.
 * **Git shows a different version or config than in your terminal:** see
   [git](docs/configuration.md#git) for which git is used.
 * **Log of the background service:**
@@ -252,7 +273,8 @@ Every release attaches it and every bundle ships it next to `LICENSE` and `EULA.
 `ShellHarbor.app/Contents/Resources`; Linux and Windows: the app's resource directory).
 
 © 2026 Tobias Küpers. ShellHarbor is an independent project and is not affiliated with, endorsed
-or sponsored by Anthropic, OpenAI, Apple, Microsoft or GitHub. Claude and Claude Code are
-trademarks of Anthropic, PBC; Codex and OpenAI are trademarks of OpenAI; macOS is a trademark of
-Apple Inc.; Windows and PowerShell are trademarks of Microsoft Corporation. These and all other
+or sponsored by Anthropic, OpenAI, Apple, Microsoft, GitHub, Atlassian or the Gitea project. Claude
+and Claude Code are trademarks of Anthropic, PBC; Codex and OpenAI are trademarks of OpenAI; macOS
+is a trademark of Apple Inc.; Windows and PowerShell are trademarks of Microsoft Corporation;
+Atlassian and Jira are trademarks of Atlassian; Gitea is a trademark of its owner. These and all other
 names are used only to describe compatibility and belong to their owners.
