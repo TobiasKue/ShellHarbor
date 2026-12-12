@@ -38,7 +38,7 @@ import { ChangesOffer } from "./ChangesOffer";
 import { ask } from "@tauri-apps/plugin-dialog";
 import { Palette } from "./Palette";
 import { appCombo } from "./lib/keys";
-import { trackBadge } from "./notify";
+import { listenNotificationClicks, trackBadge } from "./notify";
 import { fileLinkCandidates } from "./lib/cwd";
 import { api } from "./api";
 import { openFile, reloadProjectSettings, useFiles } from "./files";
@@ -324,6 +324,7 @@ export function App() {
       }),
       listenHere("daemon-disconnected", () => useStore.setState({ disconnected: true })),
       listenHere("quit-requested", () => void requestQuit()),
+      listenNotificationClicks(),
       getCurrentWindow().onCloseRequested(onCloseRequested),
     ];
     window.addEventListener("keydown", onKeyDown, true);

@@ -23,6 +23,7 @@ import {
   type SettingsView,
   type StartPlan,
 } from "./lib/automation";
+import { runTarget } from "./lib/notifyTarget";
 import { pasteBytes } from "./lib/pullRequest";
 import { newSession, refreshWorktrees, renameSession, showError, showInfo, useStore } from "./store";
 import { peekTerm } from "./terminals";
@@ -125,8 +126,8 @@ async function checkRuns() {
       if (run.state === "done") continue;
       try {
         const res = await automationApi.check(run.key);
-        if (res.posted) notify(t("auto.notifyQuestions", { key: run.key }), run.summary);
-        if (res.timeLimit) notify(t("auto.notifyTimeLimit", { key: run.key }), run.summary);
+        if (res.posted) notify(run, t("auto.notifyQuestions", { key: run.key }));
+        if (res.timeLimit) notify(run, t("auto.notifyTimeLimit", { key: run.key }));
         const session = res.run.session;
         if (res.answers.length && session !== null && store.sessions[session]?.alive) {
           for (const a of res.answers) await sendToSession(session, a);
@@ -163,7 +164,7 @@ async function maybeFinish(run: Run, session: number) {
   idleSince.delete(run.key);
   const done = await automationApi.finish(run.key);
   if (done.state === "done") {
-    notify(t("auto.notifyDone", { key: run.key }), run.summary);
+    notify(run, t("auto.notifyDone", { key: run.key }));
     showInfo(t("auto.done", { key: run.key, count: done.ahead }));
   }
 }
@@ -184,8 +185,13 @@ const fakeWorking = {
   agents: 0,
 } as const;
 
-function notify(title: string, body: string) {
-  void notifyForge(title, body);
+/** A click opens the run's session, else its worktree. */
+function notify(run: Run, title: string) {
+  void notifyForge(
+    title,
+    run.summary,
+    runTarget(run, (id) => id in useStore.getState().sessions),
+  );
 }
 
 /** Starts a run: worktree and ticket file (backend), then a terminal with the agent. */
