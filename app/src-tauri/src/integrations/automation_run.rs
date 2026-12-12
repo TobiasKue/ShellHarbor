@@ -989,7 +989,13 @@ mod tests {
         let p = dir.path().to_str().unwrap();
         run_command(p, "echo hi > made.txt").unwrap();
         assert!(dir.path().join("made.txt").exists());
-        let e = run_command(p, "echo broken >&2; exit 3").unwrap_err();
+        // cmd.exe on Windows chains with `&`, sh with `;`.
+        let failing = if cfg!(windows) {
+            "echo broken 1>&2 & exit 3"
+        } else {
+            "echo broken >&2; exit 3"
+        };
+        let e = run_command(p, failing).unwrap_err();
         assert!(e.contains("broken"), "{e}");
     }
 
