@@ -66,6 +66,7 @@
     "allow-merged-worktrees",
     "allow-delete-branch",
     "allow-quit-app",
+    "allow-deep-link-ready",
     "allow-open-window",
     "allow-window-state",
     "allow-claim-tabs",

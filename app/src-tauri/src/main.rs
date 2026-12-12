@@ -5,6 +5,7 @@ mod browser;
 mod claude;
 mod cleanup;
 mod daemon;
+mod deeplink;
 mod dropped;
 mod files;
 mod git;
@@ -459,7 +460,17 @@ fn menu(app: &tauri::AppHandle) -> tauri::Result<Menu<tauri::Wry>> {
 }
 
 fn main() {
-    let builder = tauri::Builder::default()
+    let builder = tauri::Builder::default();
+    // Windows/Linux start a new process for a `shellharbor://` link: it hands the link to the
+    // running app (deep-link feature) and exits. Must be the first plugin.
+    #[cfg(any(target_os = "windows", target_os = "linux"))]
+    let builder = builder.plugin(tauri_plugin_single_instance::init(|app, _argv, _cwd| {
+        if let Some(label) = windows::primary(app) {
+            windows::bring_to_front(app, &label);
+        }
+    }));
+    let builder = builder
+        .plugin(tauri_plugin_deep_link::init())
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_notification::init())
@@ -481,6 +492,23 @@ fn main() {
         .setup(|app| {
             app.manage(windows::WindowState::default());
             app.manage(DaemonClient::new(app.handle().clone()));
+            app.manage(deeplink::DeepLinks::default());
+            {
+                use tauri_plugin_deep_link::DeepLinkExt;
+                // Installed builds register the scheme through the bundle; this covers AppImages
+                // and unpacked builds.
+                #[cfg(any(target_os = "windows", target_os = "linux"))]
+                let _ = app.deep_link().register_all();
+                let handle = app.handle().clone();
+                app.deep_link()
+                    .on_open_url(move |ev| deeplink::receive(&handle, ev.urls()));
+                // Windows/Linux: a link that started the app is a launch argument (macOS sends
+                // it as an event after setup).
+                #[cfg(not(target_os = "macos"))]
+                if let Ok(Some(urls)) = app.deep_link().get_current() {
+                    deeplink::receive(app.handle(), urls);
+                }
+            }
             // Created here instead of from the config; the Web Inspector is a debug-build tool.
             // Further windows are restored by the page of "main" (see app/src/windows.ts).
             windows::open(app.handle(), Some("main".into()))?;
@@ -552,6 +580,7 @@ fn main() {
             changes_since,
             delete_branch,
             quit_app,
+            deeplink::deep_link_ready,
             notifications::notify_native,
             windows::open_window,
             windows::window_state,

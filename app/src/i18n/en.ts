@@ -24,6 +24,7 @@ export const en: Messages = {
   "app.disconnected":
     "Lost connection to the background service. Sessions keep running unless the service was stopped.",
   "app.nothingWaiting": "No other session is waiting.",
+  "app.linkUnknown": "The linked session is not running in ShellHarbor.",
   "app.reconnect": "Reconnect",
   "app.restore.question": {
     one: "Reopen 1 terminal from the last session?",

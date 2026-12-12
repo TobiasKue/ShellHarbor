@@ -49,6 +49,7 @@ const COMMANDS: &[&str] = &[
     "changes_since",
     "delete_branch",
     "quit_app",
+    "deep_link_ready",
     "notify_native",
     "open_window",
     "window_state",

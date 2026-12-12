@@ -26,6 +26,7 @@ export const de = {
   "app.disconnected":
     "Verbindung zum Hintergrunddienst getrennt. Die Sitzungen laufen weiter, sofern der Dienst nicht beendet wurde.",
   "app.nothingWaiting": "Keine andere Session wartet.",
+  "app.linkUnknown": "Die verlinkte Session läuft nicht in ShellHarbor.",
   "app.reconnect": "Neu verbinden",
   "app.restore.question": {
     one: "1 Terminal aus der letzten Sitzung wieder öffnen?",

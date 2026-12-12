@@ -211,8 +211,18 @@ pub fn on_event(window: &tauri::Window, ev: &tauri::WindowEvent) {
     }
 }
 
-/// The window that answers app-wide requests (quit): the focused one, else "main", else any.
-#[cfg(target_os = "macos")]
+/// Shows, un-minimizes and focuses an app window (and the app, if it was hidden).
+pub fn bring_to_front(app: &AppHandle, label: &str) {
+    #[cfg(target_os = "macos")]
+    let _ = app.show();
+    if let Some(w) = app.get_webview_window(label) {
+        let _ = w.unminimize();
+        let _ = w.show();
+        let _ = w.set_focus();
+    }
+}
+
+/// The window that answers app-wide requests (quit, links): the focused one, else "main", else any.
 pub fn primary(app: &AppHandle) -> Option<String> {
     let snap = app.state::<WindowState>().0.lock().unwrap().snapshot();
     snap.focused

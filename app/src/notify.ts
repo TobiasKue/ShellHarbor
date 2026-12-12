@@ -6,7 +6,7 @@ import { agentName, agentText } from "./lib/agent";
 import { t } from "./i18n";
 import { IS_MAC } from "./lib/keys";
 import { openTarget, parseTarget, type NotifyTarget } from "./lib/notifyTarget";
-import { activateSession, findWorktree, selectWorktree, sessionLabel, useStore } from "./store";
+import { activateSession, findWorktree, selectWorktree, sessionLabel, showInfo, useStore } from "./store";
 import { focusTerminal } from "./terminals";
 import { appFocused, isLeader, listenHere } from "./windows";
 
@@ -39,6 +39,12 @@ export function listenNotificationClicks() {
       selectWorktree,
     });
   });
+}
+
+/** A `shellharbor://open` link whose session is not in any terminal (src-tauri/src/deeplink.rs);
+ * found sessions arrive as `notification-open`. */
+export function listenUnknownLinks() {
+  return listenHere("deep-link-unknown", () => showInfo(t("app.linkUnknown")));
 }
 
 export async function notifyAttention(id: number, reason: "bell" | "done" | "exit" | "waiting") {

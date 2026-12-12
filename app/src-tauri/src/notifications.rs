@@ -47,7 +47,6 @@ pub fn decode(identifier: &str) -> Option<Click> {
 
 /// The window that opens a click: the one that shows the session's terminal, else the sender,
 /// else "main", else any open window.
-#[cfg_attr(not(any(target_os = "macos", test)), allow(dead_code))]
 pub fn route(snap: &Snapshot, click: &Click) -> Option<String> {
     let open = |l: &str| snap.windows.iter().any(|w| w == l);
     let owner = match &click.target {
@@ -60,18 +59,14 @@ pub fn route(snap: &Snapshot, click: &Click) -> Option<String> {
         .or_else(|| snap.windows.first().cloned())
 }
 
-/// Brings the routed window to the front and tells its page what to open.
-#[cfg_attr(not(target_os = "macos"), allow(dead_code))]
-fn open_click(app: &AppHandle, click: Click) {
+/// Brings the routed window to the front and tells its page what to open (also used by the
+/// `shellharbor://open` link, see deeplink.rs).
+pub fn open_click(app: &AppHandle, click: Click) {
     let snap = app.state::<WindowState>().snapshot();
     let Some(label) = route(&snap, &click) else {
         return;
     };
-    if let Some(w) = app.get_webview_window(&label) {
-        let _ = w.unminimize();
-        let _ = w.show();
-        let _ = w.set_focus();
-    }
+    windows::bring_to_front(app, &label);
     windows::emit_to_window(app, &label, "notification-open", click.target);
 }
 

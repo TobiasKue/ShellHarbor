@@ -73,5 +73,12 @@
       "../../EULA.md": "EULA.md"
     },
     "licenseFile": "../../LICENSE"
+  },
+  "plugins": {
+    "deep-link": {
+      "desktop": {
+        "schemes": ["shellharbor"]
+      }
+    }
   }
 }
