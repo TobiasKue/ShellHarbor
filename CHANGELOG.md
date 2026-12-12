@@ -6,6 +6,8 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-12
+
 ### Security
 - Text from others typed into a terminal (review comments, Jira answers) loses all control
   characters, so it can neither end the bracketed paste nor send keys; the worktree command of
@@ -25,20 +27,6 @@ All notable changes to this project are documented here. The format follows
   variants, cmd.exe without `"`, `%`, `!`; a form literal in every shell when unknown), control
   characters are dropped, and with a saved ticket file the "start Claude" prompt names only the
   key and the file, not the title.
-
-### Fixed
-- Files in `.shellharbor/` are no longer written or read through symbolic links: a repository that
-  brings `.shellharbor` itself, a settings or ticket file, a leftover temp file or the automation's
-  questions file as a link gets an error instead of a write to (or read from) the link's target.
-- The ticket file no longer contains names of people mentioned in the description; mentions are
-  written as `@user`.
-
-### Changed
-- README, `SECURITY.md`, `EULA.md` and `docs/privacy.md` describe the Gitea and Jira integrations,
-  the ticket automation and the `shellharbor://open` link; the macOS install hint covers macOS 15
-  (*Open Anyway* under *Privacy & Security*).
-
-## [0.2.0] - 2026-12-12
 
 ### Added
 - Other apps open a Claude Code session's terminal with `shellharbor://open?claudeSession=<id>&pid=<pid>`
@@ -99,6 +87,10 @@ All notable changes to this project are documented here. The format follows
   app settings.
 
 ### Changed
+- The open, focused terminal is highlighted in the sidebar (background and accent edge), not only by a brighter name.
+- README, `SECURITY.md`, `EULA.md` and `docs/privacy.md` describe the Gitea and Jira integrations,
+  the ticket automation and the `shellharbor://open` link; the macOS install hint covers macOS 15
+  (*Open Anyway* under *Privacy & Security*).
 - Confirming the last open file of a review closes its preview tab.
 - Notices (agent finished, errors, restore offer) sit in their own strip under the workspace instead of floating over the terminal; a click on the "done" notice shows the changes, only the button on the right closes it.
 - Sidebar markers say what they are: changed files as `±n`, CI in words and the `+ PR` offer next to the branch name (`CI ok`, `CI running`, `CI failed`), unseen output as a `new` tag; session dots show only the session's state and the extra dot on the worktree row is gone.
@@ -117,6 +109,11 @@ All notable changes to this project are documented here. The format follows
 - `windows-sys` 0.61 → 0.101 for the named-pipe and process code on Windows; no code changes.
 
 ### Fixed
+- Files in `.shellharbor/` are no longer written or read through symbolic links: a repository that
+  brings `.shellharbor` itself, a settings or ticket file, a leftover temp file or the automation's
+  questions file as a link gets an error instead of a write to (or read from) the link's target.
+- The ticket file no longer contains names of people mentioned in the description; mentions are
+  written as `@user`.
 
 - Terminals no longer show a mix of old screens after reopening the app: the background service
   remembers the terminal size the output was written for, and the scrollback is replayed at those

@@ -245,8 +245,11 @@ body.resizing-col {
   padding-left: 13px;
   max-width: 100%;
 }
+/* The terminal that is open and focused: highlighted like the selected worktree, with an accent edge. */
 .session-row.is-active {
   color: var(--text);
+  background: var(--bg-active);
+  box-shadow: inset 2px 0 0 var(--accent);
 }
 /* Running dev server of a terminal: opens it in a browser tab. */
 .dev-chip {
