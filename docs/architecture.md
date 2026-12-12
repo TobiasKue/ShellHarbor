@@ -139,6 +139,17 @@ window asks only about its own edits (about all when it is the last one). Notifi
 Dock badge come from one window (`main`, else the lowest number), and only while no window of the
 app is focused; a bell cleared in one window is cleared in all.
 
+A click on a notification opens what it is about (`src-tauri/src/notifications.rs`,
+`lib/notifyTarget.ts`). On macOS the app bundle posts through the UserNotifications framework:
+the request identifier carries the sending window and the target (session or worktree), the
+notification center's delegate brings the window that shows the session's terminal (else the
+sender, else `main`) to the front and sends it `notification-open`; the page then activates the
+session and focuses its terminal, or selects the worktree. A newer notification about a session
+replaces the older one. Outside an `.app` bundle (`tauri dev`), when the user denies permission,
+and on Windows and Linux, the notification plugin posts instead; there a click only activates
+the app (toast activation on Windows and XDG actions on Linux would need their own activation
+handling). A click that launches a quit app opens nothing.
+
 ## Decisions
 
 | Topic | Decision | Reason |
