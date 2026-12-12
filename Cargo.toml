@@ -4,7 +4,7 @@ members = ["crates/harbor-protocol", "crates/harbor-daemon", "app/src-tauri"]
 
 [workspace.package]
 edition = "2021"
-version = "0.1.0"
+version = "0.2.0"
 authors = ["Tobias Küpers"]
 license-file = "LICENSE"
 repository = "https://github.com/TobiasKue/ShellHarbor"

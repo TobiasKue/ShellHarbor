@@ -6,13 +6,14 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-12
+
 ### Added
 - Other apps open a Claude Code session's terminal with `shellharbor://open?claudeSession=<id>&pid=<pid>`
   (e.g. SessionPulse's status keypad): ShellHarbor comes to the front and shows the terminal in its
   window, restored if minimized; an unknown session shows a short notice. Contract in
   `docs/architecture.md`.
 - Minimize a terminal ("–" on its tab or the context menu): its tab goes away, it keeps running, and a click on it in the sidebar opens it again.
-
 - A click on a notification (macOS app) brings ShellHarbor to the front and opens what it is
   about: the session with its terminal focused, or for pull request, CI and automation news the
   worktree (an automation run's session while it exists). The window that shows the session's
