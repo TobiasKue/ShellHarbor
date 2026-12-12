@@ -6,7 +6,7 @@ import { useEffect, useRef, useState } from "react";
 import { api, errorText } from "./api";
 import { jiraApi, jiraReady, useJira } from "./jira";
 import { claudePrompt, statusTone, ticketBranch, validBranch, type JiraIssue } from "./lib/jira";
-import { shellQuote } from "./lib/shellQuote";
+import { quoteText } from "./lib/shellQuote";
 import { newSession, refreshWorktrees, renameSession, selectWorktree, showError, useStore } from "./store";
 import { t } from "./i18n";
 import "./jira.css";
@@ -94,9 +94,9 @@ function TicketWorktreeDialog({ projectId }: { projectId: string }) {
       const x = await newSession(wtPath, project.id);
       if (x && startClaude) {
         await renameSession(x.id, picked.key);
+        // Quoted for the shell the new terminal runs; with the ticket file the title stays out.
         const prompt = claudePrompt(picked.key, picked.summary, file);
-        const windows = navigator.userAgent.includes("Windows");
-        await api.writeSession(x.id, `claude ${shellQuote(prompt, windows)}\r`);
+        await api.writeSession(x.id, `claude ${quoteText(prompt, x.foreground)}\r`);
       }
       close();
     } catch (e) {
