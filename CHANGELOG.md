@@ -7,6 +7,16 @@ All notable changes to this project are documented here. The format follows
 ## [Unreleased]
 
 ### Security
+- Settings from a repository no longer run without consent: the ticket automation recipe and saved
+  commands in `.shellharbor/project.json` are shown in full and must be trusted on this machine
+  first, and again after every change (`trust.json` in the state folder, enforced by the backend).
+  The agent's prompt is passed after `--` and never starts with `-`; `{base}` is checked like
+  `{branch}`.
+- Jira answers are typed into the agent's terminal only while the agent waits for input there, and
+  sent with Enter only for authors the label rule allows (others are inserted without Enter). An
+  answer that cannot be delivered stays pending instead of being lost.
+- Dismissed, finished and failed automation runs no longer restart by themselves: they start again
+  only by click, failed starts are retried with a growing wait.
 - Jira ticket titles and dropped file names can no longer run code in the terminal: they are
   quoted for the shell the terminal actually runs (POSIX, fish, PowerShell with all apostrophe
   variants, cmd.exe without `"`, `%`, `!`; a form literal in every shell when unknown), control

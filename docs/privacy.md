@@ -38,7 +38,8 @@ In `~/Library/Application Support/ShellHarbor/` (Linux: `~/.local/state/shellhar
 | `projects.json` | Paths and names of the opened projects and the order of their worktrees |
 | `projects.json.bak-<date>`, `reviews.json.bak-<date>` | Only after the update that moved settings into the repositories: copies of the old files (old `projects.json` with review scope and saved commands, old `reviews.json` with worktree paths, relative file paths and content fingerprints); delete them once you no longer need them |
 | `integrations.json` | Only if you add one: the base URLs of your Gitea hosts; your Jira Cloud sites with the account's e-mail address and account id (no tokens) |
-| `automation.json` | Only if you use the ticket automation: your default start prompt and question headings, and per run the project and worktree path, issue key and summary, branch, terminal number, state and the ids of Jira comments it posted or passed on |
+| `automation.json` | Only if you use the ticket automation: your default start prompt and question headings, and per run the project and worktree path, issue key and summary, branch, terminal number, state and the ids of Jira comments it posted or passed on; per project the issue keys not started automatically again (dismissed, finished or failed runs) |
+| `trust.json` | Only once you trust a recipe or saved command from a repository (or write one in the app): per project path the SHA-256 hashes of the trusted `automation` block and saved commands, no content |
 | `daemon.sock`, `daemon.lock` | Socket (mode 0600) and lock of the background service; on Windows only the lock, the service listens on a named pipe that only your account and SYSTEM may open |
 | `daemon.log` | Start and stop messages of the background service, errors; no terminal output |
 
