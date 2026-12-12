@@ -27,10 +27,14 @@ keyring = "4"
 [target.'cfg(unix)'.dependencies]
 libc = "0.2"
 
-# Paths of files dropped from the Finder (drag pasteboard), see dropped.rs.
+# Paths of files dropped from the Finder (drag pasteboard), see dropped.rs; clickable
+# notifications (UserNotifications framework), see notifications.rs.
 [target.'cfg(target_os = "macos")'.dependencies]
+objc2 = "0.6"
+block2 = "0.6"
 objc2-app-kit = { version = "0.3", default-features = false, features = ["std", "NSPasteboard", "NSPasteboardItem"] }
-objc2-foundation = { version = "0.3", default-features = false, features = ["std", "NSString", "NSArray"] }
+objc2-foundation = { version = "0.3", default-features = false, features = ["std", "NSString", "NSArray", "NSBundle", "NSError"] }
+objc2-user-notifications = { version = "0.3", default-features = false, features = ["std", "block2", "UNNotification", "UNNotificationContent", "UNNotificationRequest", "UNNotificationResponse", "UNNotificationTrigger", "UNUserNotificationCenter"] }
 
 [dev-dependencies]
 tempfile = "3"

@@ -50,6 +50,7 @@
     "allow-is-pdf",
     "allow-open-dir",
     "allow-dropped-paths",
+    "allow-notify-native",
     "allow-ports-alive",
     "allow-file-status",
     "allow-all-files",

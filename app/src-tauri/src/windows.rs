@@ -138,6 +138,10 @@ impl Claims {
 pub struct WindowState(Mutex<Claims>);
 
 impl WindowState {
+    pub fn snapshot(&self) -> Snapshot {
+        self.0.lock().unwrap().snapshot()
+    }
+
     fn with(&self, app: &AppHandle, f: impl FnOnce(&mut Claims)) {
         let snap = {
             let mut c = self.0.lock().unwrap();

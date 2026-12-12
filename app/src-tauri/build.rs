@@ -49,6 +49,7 @@ const COMMANDS: &[&str] = &[
     "changes_since",
     "delete_branch",
     "quit_app",
+    "notify_native",
     "open_window",
     "window_state",
     "claim_tabs",
