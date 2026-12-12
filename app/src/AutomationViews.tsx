@@ -3,7 +3,15 @@
 // (running / question / done). Data from `automation.ts`.
 import type React from "react";
 import { openMenu, type MenuItem } from "./ContextMenu";
-import { dismissRun, openAutomationDialog, projectAutomation, runOf, startByClick, useAutomation } from "./automation";
+import {
+  confirmRecipeTrust,
+  dismissRun,
+  openAutomationDialog,
+  projectAutomation,
+  runOf,
+  startByClick,
+  useAutomation,
+} from "./automation";
 import { openForgePage } from "./integrations";
 import { runMinutes, type Run } from "./lib/automation";
 import { openFile } from "./files";
@@ -23,7 +31,8 @@ export function AutomationReady({ projectPath }: { projectPath: string }) {
   const starting = useAutomation((s) => s.starting);
   if (!p || (!p.enabled && !p.recipeError)) return null;
   const problem = p.recipeError ?? p.pollError;
-  if (!p.ready.length && !problem && !starting.length) return null;
+  const untrusted = p.enabled && !p.trusted && !p.recipeError;
+  if (!p.ready.length && !problem && !untrusted && !starting.length) return null;
   const skipped = p.skipped.length
     ? "\n\n" + t("auto.skipped") + "\n" + p.skipped.map((x) => `${x.key}: ${x.reason}`).join("\n")
     : "";
@@ -34,11 +43,25 @@ export function AutomationReady({ projectPath }: { projectPath: string }) {
           ⚠ {t("auto.problem", { error: problem })}
         </div>
       )}
+      {untrusted && (
+        <div
+          className="auto-ready-row auto-problem"
+          title={t("auto.untrustedHint")}
+          onClick={() => void confirmRecipeTrust(projectPath)}
+        >
+          ⚠ {t("auto.untrusted")}
+        </div>
+      )}
       {p.ready.map((x) => {
         const busy = starting.includes(x.key);
         const by = x.labeledBy ? `\n${t("auto.labeledBy", { name: x.labeledBy })}` : "";
+        const held = x.held ? `\n${t(`auto.held.${x.held}`)}` : "";
         return (
-          <div key={x.key} className="auto-ready-row" title={`${x.key}: ${x.summary}\n${x.status}${by}${skipped}`}>
+          <div
+            key={x.key}
+            className="auto-ready-row"
+            title={`${x.key}: ${x.summary}\n${x.status}${by}${held}${skipped}`}
+          >
             <span className="auto-chip auto-ready-chip">{t("auto.state.ready")}</span>
             <button
               className="link-btn auto-key"
@@ -47,13 +70,13 @@ export function AutomationReady({ projectPath }: { projectPath: string }) {
               {x.key}
             </button>
             <span className="auto-summary">{x.summary}</span>
-            {p.startMode === "automatic" && !busy ? (
+            {p.startMode === "automatic" && p.trusted && !x.held && !busy ? (
               <span className="row-meta">{t("auto.autoStart")}</span>
             ) : (
               <button
                 className="auto-start"
                 disabled={busy}
-                onClick={(e) => (e.stopPropagation(), startByClick(p, x.key))}
+                onClick={(e) => (e.stopPropagation(), void startByClick(p, x.key))}
               >
                 {busy ? t("auto.starting") : t("auto.start")}
               </button>

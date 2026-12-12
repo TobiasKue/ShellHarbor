@@ -295,6 +295,11 @@ export const api = {
   setWorktreeOrder: (id: string, paths: string[]) => invoke<Project>("set_worktree_order", { id, paths }),
   setProjectCommands: (id: string, commands: SavedCommand[]) =>
     invoke<Project>("set_project_commands", { id, commands }),
+  commandTrusted: (id: string, command: SavedCommand) => invoke<boolean>("command_trusted", { id, command }),
+  trustCommand: (id: string, command: SavedCommand) => invoke<void>("trust_command", { id, command }),
+  /** Types a trusted saved command into the session (the backend refuses untrusted ones). */
+  runSavedCommand: (id: string, session: number, command: SavedCommand) =>
+    invoke<void>("run_saved_command", { id, session, command }),
   setReviewScope: (id: string, scope: ReviewScope) => invoke<Project>("set_review_scope", { id, scope }),
   reviewState: (worktree: string, rels: string[]) =>
     invoke<{ rel: string; reviewed: boolean }[]>("review_state", { worktree, rels }),

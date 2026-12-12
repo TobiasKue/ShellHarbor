@@ -69,6 +69,7 @@ export function automationMock(paths: { root: string; checkout: string; session:
     url: `${SITE}/browse/${x.key}`,
     status: "To Do",
     labeledBy: "Dev Example",
+    held: null,
   }));
   const project = (): ProjectAutomation => ({
     project: paths.root,
@@ -77,6 +78,7 @@ export function automationMock(paths: { root: string; checkout: string; session:
     maxParallel: recipe.maxParallel,
     timeLimitMinutes: recipe.timeLimitMinutes,
     endAction: recipe.endAction,
+    trusted: true,
     recipeError: null,
     ready: recipe.enabled ? ready.filter((t) => !runs.some((r) => r.key === t.key)) : [],
     skipped: [{ key: "DEMO-40", reason: "the label was added by someone else" }],
@@ -89,6 +91,8 @@ export function automationMock(paths: { root: string; checkout: string; session:
     error: null,
     jql: `labels = "${recipe.label}" AND statusCategory != Done ORDER BY created ASC`,
     defaultPrompt: settings.defaultPrompt || PROMPT,
+    hash: "demo",
+    trusted: true,
   });
 
   return (cmd: string, args: Record<string, any>): unknown => {
@@ -102,6 +106,7 @@ export function automationMock(paths: { root: string; checkout: string; session:
           builtinLabels: { developer: "Answer from developer", requester: "Answer from requester" },
         };
       case "automation_recipe":
+      case "automation_trust":
         return view();
       case "automation_save_recipe":
         if (args.recipe) Object.assign(recipe, args.recipe);
@@ -118,6 +123,7 @@ export function automationMock(paths: { root: string; checkout: string; session:
         return { run: r, prompt: `Work on ${args.key}.` };
       }
       case "automation_attach":
+      case "automation_delivered":
       case "automation_finish":
       case "automation_check": {
         const r = runs.find((x) => x.key === args.key)!;

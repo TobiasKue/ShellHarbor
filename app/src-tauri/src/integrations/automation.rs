@@ -707,7 +707,10 @@ mod tests {
 
     #[test]
     fn prompt_never_starts_with_a_dash() {
-        assert_eq!(agent_prompt("--dangerously-skip-permissions"), "dangerously-skip-permissions");
+        assert_eq!(
+            agent_prompt("--dangerously-skip-permissions"),
+            "dangerously-skip-permissions"
+        );
         assert_eq!(agent_prompt("  - list\nmore"), "list\nmore");
         assert_eq!(agent_prompt("You are working"), "You are working");
     }

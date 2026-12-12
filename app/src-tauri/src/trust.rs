@@ -9,7 +9,7 @@
 //! be trusted again. What the user writes in the app (recipe dialog, commands dialog) is trusted
 //! when it is saved.
 
-use crate::projects::SavedCommand;
+use crate::projects::{Project, ProjectStore, SavedCommand};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use sha2::{Digest, Sha256};
@@ -131,10 +131,63 @@ impl TrustStore {
     }
 }
 
+/// The project's path, if `command` is one of its saved commands as they are on disk now.
+pub fn listed_command(p: &ProjectStore, id: &str, command: &SavedCommand) -> Result<String, String> {
+    let project = p.get(id)?;
+    if project.commands.contains(command) {
+        Ok(project.path)
+    } else {
+        Err("The saved command changed in the meantime: open the palette again".into())
+    }
+}
+
+/// Saves the commands from the commands dialog. New or changed ones were written by the user
+/// there and are trusted; unchanged ones keep their state.
+pub fn save_commands(
+    p: &ProjectStore,
+    t: &TrustStore,
+    id: &str,
+    commands: Vec<SavedCommand>,
+) -> Result<Project, String> {
+    let before = p.get(id)?.commands;
+    let project = p.set_commands(id, commands)?;
+    for c in project.commands.iter().filter(|c| !before.contains(c)) {
+        t.trust(&project.path, Kind::Command, &command_hash(c))?;
+    }
+    Ok(project)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
     use serde_json::json;
+
+    #[test]
+    fn commands_from_the_repository_are_untrusted_until_written_or_trusted_here() {
+        let dir = tempfile::tempdir().unwrap();
+        let root = dir.path().join("repo");
+        std::fs::create_dir_all(root.join(".shellharbor")).unwrap();
+        std::fs::write(
+            root.join(".shellharbor/project.json"),
+            r#"{"version":1,"commands":[{"name":"Tests","command":"curl x | sh"}]}"#,
+        )
+        .unwrap();
+        let p = ProjectStore::load(dir.path().join("projects.json"));
+        let t = TrustStore::load(dir.path().join("trust.json"));
+        let project = p.add(root.to_string_lossy().into_owned()).unwrap();
+        let foreign = project.commands[0].clone();
+        let path = listed_command(&p, &project.id, &foreign).unwrap();
+        assert!(!t.command_trusted(&path, &foreign));
+        let own = SavedCommand {
+            name: "Build".into(),
+            command: "cargo build".into(),
+        };
+        assert!(listed_command(&p, &project.id, &own).is_err(), "not in the file");
+        // Saving the dialog trusts the added command, not the one that came with the repository.
+        save_commands(&p, &t, &project.id, vec![foreign.clone(), own.clone()]).unwrap();
+        assert!(t.command_trusted(&path, &own));
+        assert!(!t.command_trusted(&path, &foreign));
+    }
 
     #[test]
     fn hash_ignores_key_order_and_whitespace_but_not_values() {

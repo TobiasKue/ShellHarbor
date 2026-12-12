@@ -42,6 +42,9 @@ export interface RecipeView {
   error: string | null;
   jql: string;
   defaultPrompt: string;
+  /** SHA-256 of the `automation` block, passed back to trust exactly this version. */
+  hash: string;
+  trusted: boolean;
 }
 
 export interface AppSettings {
@@ -87,6 +90,8 @@ export interface ReadyTicket {
   url: string;
   status: string;
   labeledBy: string | null;
+  /** Not started automatically (dismissed, finished or failed before); a click still starts it. */
+  held: "dismissed" | "finished" | "failed" | null;
 }
 
 export interface ProjectAutomation {
@@ -96,6 +101,8 @@ export interface ProjectAutomation {
   maxParallel: number;
   timeLimitMinutes: number;
   endAction: EndAction;
+  /** The user trusted this version of the recipe; else nothing is polled or started. */
+  trusted: boolean;
   recipeError: string | null;
   ready: ReadyTicket[];
   skipped: { key: string; reason: string }[];
@@ -113,10 +120,19 @@ export interface StartPlan {
   prompt: string;
 }
 
+/** A Jira comment for the agent. `send`: the author is allowed by the label rule (Enter). */
+export interface Answer {
+  id: number;
+  author: string;
+  text: string;
+  send: boolean;
+}
+
 export interface CheckResult {
   run: Run;
   posted: boolean;
-  answers: string[];
+  /** Oldest first; reported back with `automation_delivered` once handed to the agent. */
+  answers: Answer[];
   timeLimit: boolean;
 }
 
@@ -127,10 +143,10 @@ export function activeRuns(runs: Run[], project: string): Run[] {
 
 /** Tickets an automatic recipe starts now: the first ready ones, up to the free slots. */
 export function autoStarts(p: ProjectAutomation, runs: Run[], starting: Set<string>): string[] {
-  if (!p.enabled || p.startMode !== "automatic") return [];
+  if (!p.enabled || !p.trusted || p.startMode !== "automatic") return [];
   const free = p.maxParallel - activeRuns(runs, p.project).length - starting.size;
   return p.ready
-    .filter((t) => !starting.has(t.key))
+    .filter((t) => !starting.has(t.key) && !t.held)
     .slice(0, Math.max(0, free))
     .map((t) => t.key);
 }
@@ -150,7 +166,19 @@ export function quotePrompt(prompt: string, shell: string | null | undefined): s
 
 /** The command line that starts the agent with the prompt (typed into the new terminal). */
 export function agentCommand(agent: AutoAgent, prompt: string, shell: string | null | undefined): string {
-  return `${agent} ${quotePrompt(prompt, shell)}`;
+  // `--` ends the options of both CLIs; a prompt starting with `-` is not passed either.
+  return `${agent} -- ${quotePrompt(prompt.replace(/^[\s-]+/, ""), shell)}`;
+}
+
+/**
+ * Whether an answer may be typed into the run's terminal now: the run's agent reports a status,
+ * is still running and waits for input (not working, not ended, not asking for a permission).
+ */
+export function answerReady(status: AgentStatus | undefined, alive: boolean, agent: AutoAgent): boolean {
+  if (!alive || !status || status.agent !== agent) return false;
+  if (status.state === "idle") return true;
+  if (status.state === "done") return status.detail !== "limit";
+  return status.state === "waiting" && status.detail === "input";
 }
 
 /** Tracks one run's agent: `finish` once it was seen working and has become idle again. */

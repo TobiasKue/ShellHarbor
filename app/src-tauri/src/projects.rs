@@ -115,6 +115,11 @@ impl ProjectStore {
         list.iter().map(StoredProject::project).collect()
     }
 
+    /// One project with its repository settings, read fresh from disk.
+    pub fn get(&self, id: &str) -> Result<Project, String> {
+        Ok(self.stored(id)?.project())
+    }
+
     /// Paths of the open projects, without reading their settings.
     pub fn paths(&self) -> Vec<String> {
         self.list.lock().unwrap().iter().map(|p| p.path.clone()).collect()

@@ -14,6 +14,7 @@ import {
   type Worktree,
 } from "./api";
 import { disposeTerm } from "./terminals";
+import { askTrust } from "./trustPrompt";
 import { t } from "./i18n";
 import { LABEL, savedSelection, saveSelection } from "./windows";
 
@@ -468,16 +469,38 @@ export async function setProjectCommands(projectId: string, commands: SavedComma
   }
 }
 
-/** Runs a saved command in a new terminal tab of the worktree, named after the command. */
+/**
+ * Runs a saved command in a new terminal tab of the worktree, named after the command. Saved
+ * commands come from the repository: one not trusted on this machine (new or changed) is shown
+ * in full first. The backend types the command only if it is trusted (`run_saved_command`).
+ */
 export async function runSavedCommand(worktreePath: string, cmd: SavedCommand) {
   const wt = findWorktree(worktreePath);
   if (!wt) return;
-  const x = await newSession(worktreePath, wt.project.id);
+  const projectId = wt.project.id;
+  try {
+    if (!(await api.commandTrusted(projectId, cmd))) {
+      const ok = await askTrust({
+        title: t("trust.commandTitle", { name: cmd.name }),
+        intro: t("trust.commandIntro"),
+        rows: [
+          [t("trust.name"), cmd.name],
+          [t("trust.command"), cmd.command],
+        ],
+      });
+      if (!ok) return;
+      await api.trustCommand(projectId, cmd);
+    }
+  } catch (e) {
+    showError(e);
+    return;
+  }
+  const x = await newSession(worktreePath, projectId);
   if (!x) return;
   await renameSession(x.id, cmd.name);
   try {
-    // The shell reads the line once it is ready; CR is what the Enter key sends.
-    await api.writeSession(x.id, cmd.command + "\r");
+    // The shell reads the line once it is ready.
+    await api.runSavedCommand(projectId, x.id, cmd);
   } catch (e) {
     showError(e);
   }

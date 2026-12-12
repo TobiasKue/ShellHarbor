@@ -503,6 +503,12 @@ export function installDevMock() {
         case "set_worktree_order":
           (project as { worktreeOrder?: string[] }).worktreeOrder = args.paths;
           return project;
+        case "command_trusted":
+          return true;
+        case "trust_command":
+          return null;
+        case "run_saved_command":
+          return null;
         case "set_project_commands":
           (project as { commands?: unknown[] }).commands = args.commands;
           return project;
