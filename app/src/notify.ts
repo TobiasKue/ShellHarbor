@@ -1,11 +1,14 @@
 // Notifications and (macOS only) the Dock badge for sessions that need attention.
 import { isPermissionGranted, requestPermission, sendNotification } from "@tauri-apps/plugin-notification";
 import { getCurrentWindow } from "@tauri-apps/api/window";
+import { api } from "./api";
 import { agentName, agentText } from "./lib/agent";
 import { t } from "./i18n";
 import { IS_MAC } from "./lib/keys";
-import { findWorktree, sessionLabel, useStore } from "./store";
-import { appFocused, isLeader } from "./windows";
+import { openTarget, parseTarget, type NotifyTarget } from "./lib/notifyTarget";
+import { activateSession, findWorktree, selectWorktree, sessionLabel, useStore } from "./store";
+import { focusTerminal } from "./terminals";
+import { appFocused, isLeader, listenHere } from "./windows";
 
 let allowed: boolean | null = null;
 const lastSent = new Map<number, number>();
@@ -18,6 +21,26 @@ async function permitted() {
   return allowed;
 }
 
+/** Clickable where the backend can (macOS app bundle), else through the plugin. */
+async function send(title: string, body: string, target: NotifyTarget) {
+  if (await api.notifyNative(title, body, target).catch(() => false)) return;
+  if (await permitted()) sendNotification({ title, body });
+}
+
+/** A click on a notification: the backend brought this window to the front, show the target. */
+export function listenNotificationClicks() {
+  return listenHere<unknown>("notification-open", (e) => {
+    const target = parseTarget(e.payload);
+    if (!target) return;
+    openTarget(target, {
+      sessionExists: (id) => id in useStore.getState().sessions,
+      activateSession,
+      focusTerminal,
+      selectWorktree,
+    });
+  });
+}
+
 export async function notifyAttention(id: number, reason: "bell" | "done" | "exit" | "waiting") {
   // One window speaks for the app; nothing while the user looks at any of its windows.
   if (appFocused() || !isLeader()) return;
@@ -26,7 +49,7 @@ export async function notifyAttention(id: number, reason: "bell" | "done" | "exi
   lastSent.set(id, now);
   const s = useStore.getState();
   const x = s.sessions[id];
-  if (!x || !(await permitted())) return;
+  if (!x) return;
   const wt = findWorktree(x.meta?.worktreePath ?? null);
   const where = wt ? `${wt.project.name} / ${wt.wt.branch ?? t("common.folder")}` : x.cwd;
   const c = s.agents[id];
@@ -40,13 +63,14 @@ export async function notifyAttention(id: number, reason: "bell" | "done" | "exi
             ? `${agentName(c)}: ${agentText(c)}`
             : t("agent.waiting")
           : t("notify.done");
-  sendNotification({ title: `${sessionLabel(x, s)} ${what}`, body: where });
+  await send(`${sessionLabel(x, s)} ${what}`, where, { kind: "session", id });
 }
 
-/** A pull request or CI change of a worktree (integrations.ts); same rules as above. */
-export async function notifyForge(title: string, body: string) {
-  if (appFocused() || !isLeader() || !(await permitted())) return;
-  sendNotification({ title, body });
+/** A pull request or CI change of a worktree (integrations.ts) or an automation run; same rules
+ * as above. A click opens `target`. */
+export async function notifyForge(title: string, body: string, target: NotifyTarget) {
+  if (appFocused() || !isLeader()) return;
+  await send(title, body, target);
 }
 
 /** Keeps the Dock badge at the number of sessions waiting for attention (macOS only). */

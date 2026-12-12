@@ -8,6 +8,11 @@ All notable changes to this project are documented here. The format follows
 
 ### Added
 
+- A click on a notification (macOS app) brings ShellHarbor to the front and opens what it is
+  about: the session with its terminal focused, or for pull request, CI and automation news the
+  worktree (an automation run's session while it exists). The window that shows the session's
+  terminal opens it. A newer notification about a session replaces the older one. Windows,
+  Linux and `tauri dev` keep the previous notifications, where a click only activates the app.
 - Subagents started with their own worktree show it: under their session with `⎇ <branch>`, and
   while they run also under that worktree ("from <session>"), so it does not look idle.
 - Preview tab, as in VS Code or Rider: a file or diff opened with a single click (file tree,

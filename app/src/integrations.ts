@@ -54,12 +54,12 @@ function visibleWorktrees() {
     .map((x) => ({ path: x.wt.path, branch: x.wt.branch!, label: `${x.project.name} / ${x.wt.branch}` }));
 }
 
-function notify(label: string, info: ForgeInfo, ev: ForgeEvent) {
+function notify(path: string, label: string, info: ForgeInfo, ev: ForgeEvent) {
   const title =
     ev.kind === "ciFailed"
       ? `${label}: ${t("notify.ciFailed")}`
       : `${label}: ${t(ev.kind === "changesRequested" ? "notify.changesRequested" : "notify.newReview", { number: ev.number })}`;
-  void notifyForge(title, info.pr?.title ?? info.repo);
+  void notifyForge(title, info.pr?.title ?? info.repo, { kind: "worktree", path });
 }
 
 async function poll(path: string, branch: string, label: string, force: boolean) {
@@ -69,7 +69,7 @@ async function poll(path: string, branch: string, label: string, force: boolean)
   try {
     const info = await api.giteaWorktree(path, branch, force);
     const prev = useForge.getState().info[path];
-    if (info) for (const ev of forgeEvents(prev, info)) notify(label, info, ev);
+    if (info) for (const ev of forgeEvents(prev, info)) notify(path, label, info, ev);
     failures.delete(path);
     due.set(path, Date.now() + pollDelay(0));
     useForge.setState((s) => {

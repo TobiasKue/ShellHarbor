@@ -10,6 +10,7 @@ mod files;
 mod git;
 mod integrations;
 mod migration;
+mod notifications;
 mod ports;
 mod projects;
 mod repo_settings;
@@ -483,6 +484,7 @@ fn main() {
             // Created here instead of from the config; the Web Inspector is a debug-build tool.
             // Further windows are restored by the page of "main" (see app/src/windows.ts).
             windows::open(app.handle(), Some("main".into()))?;
+            notifications::init(app.handle());
             // Project settings and review marks moved into the repositories (`.shellharbor/`).
             let report = migration::run(&harbor_protocol::state_dir(), &migration::today());
             if report != migration::Report::default() {
@@ -550,6 +552,7 @@ fn main() {
             changes_since,
             delete_branch,
             quit_app,
+            notifications::notify_native,
             windows::open_window,
             windows::window_state,
             windows::claim_tabs,

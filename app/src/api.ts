@@ -1,4 +1,5 @@
 import { Channel, invoke } from "@tauri-apps/api/core";
+import type { NotifyTarget } from "./lib/notifyTarget";
 import type { SnapshotMeta } from "./lib/since";
 
 export interface SessionMeta extends SnapshotMeta {
@@ -316,6 +317,9 @@ export const api = {
   isPdf: (path: string) => invoke<boolean>("is_pdf", { path }),
   /** Paths of the files just dropped onto the page (macOS drag pasteboard; empty elsewhere). */
   droppedPaths: () => invoke<string[]>("dropped_paths"),
+  /** Posts a notification whose click opens `target` (macOS app bundle); false: use the plugin. */
+  notifyNative: (title: string, body: string, target: NotifyTarget) =>
+    invoke<boolean>("notify_native", { title, body, target }),
   /** Opens a directory in the file manager; false if `path` is not a directory. */
   openDir: (path: string) => invoke<boolean>("open_dir", { path }),
   /** For each port: does a local server accept connections on it? */
