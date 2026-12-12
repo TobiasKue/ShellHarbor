@@ -16,16 +16,26 @@ you get it (GitHub release or built from source). If this agreement and the
    ads.
 3. **Data.** ShellHarbor collects no personal data and has no telemetry, updater
    or account. It opens network connections only where you direct it: pages you
-   open in browser tabs, remote images or resources referenced by files you
-   preview, and loopback checks for dev servers printed in your terminals. It
-   stores its settings, the list of opened projects and review states locally;
-   the folders per platform and everything it reads are described in
+   open in browser tabs, `https://` images referenced by files you preview,
+   loopback checks for dev servers printed in your terminals, and the Gitea hosts
+   and Jira Cloud sites you add under *Integrations* (pull requests, CI, review
+   comments, pushing and creating a pull request after you confirm; tickets and
+   their status). Access tokens for these are kept in your system's credential
+   store, never in a file. The ticket automation, and saved commands that come
+   with a repository, run commands or agents only after you have trusted the
+   project's recipe or command on this machine in a dialog that shows it in
+   full. The `shellharbor://open` link, which any app or web site can call, only
+   selects a terminal to show; its parameters are checked strictly. ShellHarbor
+   stores its settings, the list of opened projects and review states locally,
+   and project settings in a `.shellharbor/` folder of your repositories; the
+   folders per platform and everything it reads are described in
    [docs/privacy.md](docs/privacy.md). Programs you start in its terminals, and
    git, behave as they would in any other terminal.
-4. **Third parties.** ShellHarbor works with tools such as Claude Code
-   (Anthropic), Codex (OpenAI) and git. Their own terms apply to them.
-   ShellHarbor is not affiliated with or endorsed by Anthropic, OpenAI, Apple,
-   Microsoft, GitHub or the makers of the tools you run in it.
+4. **Third parties.** ShellHarbor works with tools and services such as Claude
+   Code (Anthropic), Codex (OpenAI), git, Gitea and Jira (Atlassian). Their own
+   terms apply to them. ShellHarbor is not affiliated with or endorsed by
+   Anthropic, OpenAI, Apple, Microsoft, GitHub, Atlassian, the Gitea project or
+   the makers of the tools you run in it.
 5. **No warranty.** ShellHarbor is provided "as is", without warranty of any
    kind. It runs commands, changes files and performs git operations (such as
    discard, commit or removing worktrees) on your instruction; you are

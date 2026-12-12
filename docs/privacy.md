@@ -5,9 +5,10 @@ data anywhere. Neither the app nor `harbor-daemon` talks to a server of its own.
 only where you direct it:
 
 * **Browser tabs** load the address you open in them, any web site (see [Browser tabs](#browser-tabs)).
-* **The Markdown and HTML preview** loads images and other resources that the previewed file
-  references by `http(s)` URL (badges in a README, for example), like a browser would. Scripts in
-  an HTML file do not run.
+* **The Markdown and HTML preview** loads images that the previewed file references by `https://`
+  URL (badges in a README, for example) from their hosts. The app's content security policy allows
+  nothing else from the network: no remote scripts, stylesheets, fonts or frames, and no plain
+  `http://` images. Scripts in an HTML file do not run.
 * **Dev-server detection** checks whether a local URL printed in a terminal still answers, by
   opening a TCP connection to that port on the loopback interface (127.0.0.1 and ::1) every few
   seconds. Nothing leaves the machine.
@@ -23,15 +24,10 @@ only where you direct it:
   network as they would in any other terminal.
 * **The Windows installers** download Microsoft's WebView2 runtime if it is missing (Windows 10).
 
-The app itself runs git only on local data (status, diff, stage, commit, worktrees, branches); it
-never fetches, pulls or pushes. Git runs with the repository's own configuration, see
+The app itself runs git on local data (status, diff, stage, commit, worktrees, branches); it never
+fetches or pulls, and it pushes only when you confirm *Push and Create Pull Request* (see
+[Integrations (Gitea)](#integrations-gitea)). Git runs with the repository's own configuration, see
 [What it can access](#what-it-can-access).
-
-One exception you trigger yourself: the Markdown and HTML previews show images
-a file references by `https://` URL, so opening such a file (a README with
-badges, for example) loads those images from their hosts. The app's content
-security policy allows nothing else from the network: no remote scripts,
-stylesheets, fonts or frames, and no plain `http://` images.
 
 ## What is stored
 
@@ -56,7 +52,8 @@ In your repositories, in a `.shellharbor/` folder (see [architecture](architectu
 | `automation` in `.shellharbor/project.json` | Only if you set up the ticket automation: the recipe (Jira site URL, JQL, label, allowed Jira account ids if you name any, start prompt, commands and status names you entered) |
 
 These files are meant to be committed and shared with your team. ShellHarbor writes no absolute
-paths, user names or tokens into them, and it adds nothing to `.gitignore` or `.git/info/exclude`:
+paths, user names or tokens into them (a ticket file contains the ticket's own text, see
+[Ticket files](#integrations-jira-cloud)), and it adds nothing to `.gitignore` or `.git/info/exclude`:
 if you do not want to commit them, ignore the folder yourself. Saved commands are stored exactly as
 typed, so do not put secrets in them. Projects without settings get no folder.
 
@@ -135,10 +132,18 @@ in the dialog deletes its token as well.
 
 **Ticket files**: when you create a worktree from a ticket and keep *Save the ticket* on, the
 ticket's summary, details and description are written to `.shellharbor/ticket-<KEY>.md` inside that
-new worktree, without the assignee or other people's names. ShellHarbor does not exclude it from git;
+new worktree, without the assignee; people mentioned in the description appear as `@user`. Names
+someone typed as plain text into the summary or description stay as written, so read the file
+before you commit it. ShellHarbor does not exclude it from git;
 whether it is committed is up to you. Delete the file (or the worktree) to remove it.
 
-**Ticket automation** (off until you turn it on for a project): while on, the app asks the recipe's
+**Ticket automation** (off until you turn it on for a project): the recipe comes from the
+repository, so it runs nothing until you trust it on this machine. A dialog shows the full recipe
+(command, start prompt, JQL and start mode) and you confirm it; the confirmation is kept per
+machine and bound to the recipe's content, so a changed recipe (after a `git pull`, for example)
+needs a new confirmation. The app's core refuses to start a run without it. Saved commands in
+`.shellharbor/project.json` are handled the same way: the first run, and the first after a change,
+shows the full command for confirmation. While on, the app asks the recipe's
 Jira site every two minutes for the tickets matching the recipe's JQL and reads the history of each
 to see who added the label. Starting a run reads the ticket, may change its status (the status
 names in the recipe) and writes the ticket file. When the agent writes its questions file, its
@@ -147,6 +152,15 @@ read about once a minute and new ones (with the author's display name) are typed
 terminal. At the end the ticket may move to the review status; pushing and the pull request happen
 only when you click. Nothing goes to other hosts; the agent itself uses the network as any program
 in a terminal does.
+
+## The `shellharbor://open` link
+
+ShellHarbor registers the `shellharbor://` URL scheme so that other tools (SessionPulse, for
+example) can show a Claude Code session's terminal:
+`shellharbor://open?claudeSession=<id>&pid=<pid>`. Any app or web site can call such a link. It
+only selects which terminal to show and brings the app to the front; nothing from it is executed,
+typed or sent anywhere. Parameters are checked strictly (session id characters, numeric process
+id) and anything else is ignored. See [architecture](architecture.md#opening-a-session-from-other-apps).
 
 ## Claude Code status (read only)
 
@@ -182,7 +196,8 @@ ShellHarbor runs with your user's rights, like any terminal: shells it starts
 can do everything you can. The app itself reads and writes files only inside
 the projects you opened, and only when you open, save, stage, discard or
 commit. Git operations go through the `git` command with your own
-configuration and the repository's own configuration.
+configuration and the repository's own configuration. Files in `.shellharbor/` are not written or
+read through symbolic links: a repository that brings such a link gets an error instead.
 
 Note that this includes settings that run programs: hooks (on commit), `core.fsmonitor` and clean/smudge
 filters configured in a repository's `.git/config`. The app runs

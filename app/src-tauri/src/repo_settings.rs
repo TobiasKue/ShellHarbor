@@ -84,6 +84,30 @@ pub fn is_relative_inside(rel: &str) -> bool {
             .all(|c| matches!(c, Component::Normal(_) | Component::CurDir))
 }
 
+/// Refuses symbolic links on the way from `base` to `base/rel` (each component, up to `rel`
+/// itself): a repository can bring links that point outside it, and ShellHarbor neither writes
+/// through them nor reads files behind them. Missing parts are fine.
+pub fn reject_links(base: &Path, rel: &Path) -> Result<(), String> {
+    let mut path = base.to_path_buf();
+    let mut shown = PathBuf::new();
+    for part in rel.components() {
+        path.push(part);
+        shown.push(part);
+        match std::fs::symlink_metadata(&path) {
+            Ok(m) if m.file_type().is_symlink() => {
+                return Err(format!(
+                    "{} is a symbolic link; ShellHarbor does not follow it",
+                    shown.display()
+                ))
+            }
+            Ok(_) => {}
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(()),
+            Err(e) => return Err(format!("{}: {e}", shown.display())),
+        }
+    }
+    Ok(())
+}
+
 /// Reads a versioned settings file. `Ok(None)`: missing. `Err`: unreadable, broken or of a newer
 /// version, with a message for the user.
 fn read<T: for<'de> Deserialize<'de>>(file: &Path) -> Result<Option<T>, String> {
@@ -115,14 +139,32 @@ fn shown(file: &Path) -> String {
     format!("{DIR}/{name}")
 }
 
-/// Pretty JSON with a trailing newline, written atomically.
+/// Pretty JSON with a trailing newline, written atomically. `file` is `<base>/.shellharbor/<name>`;
+/// symbolic links there are refused, and the temp file is always created new.
 fn write<T: Serialize>(file: &Path, value: &T) -> Result<(), String> {
+    use std::io::Write;
     let dir = file.parent().ok_or("No folder")?;
+    let base = dir.parent().ok_or("No folder")?;
+    let name = file.file_name().ok_or("No file name")?;
+    let tmp = file.with_extension("json.tmp");
+    let tmp_name = tmp.file_name().ok_or("No file name")?;
+    for f in [name, tmp_name] {
+        reject_links(base, &Path::new(DIR).join(f))?;
+    }
     std::fs::create_dir_all(dir).map_err(|e| format!("{}: {e}", shown(dir)))?;
     let mut text = serde_json::to_string_pretty(value).map_err(|e| e.to_string())?;
     text.push('\n');
-    let tmp = file.with_extension("json.tmp");
-    std::fs::write(&tmp, text).map_err(|e| format!("{}: {e}", shown(file)))?;
+    // A temp file left over from a crash (checked above: not a link) is replaced.
+    match std::fs::remove_file(&tmp) {
+        Err(e) if e.kind() != std::io::ErrorKind::NotFound => return Err(format!("{}: {e}", shown(&tmp))),
+        _ => {}
+    }
+    std::fs::OpenOptions::new()
+        .write(true)
+        .create_new(true)
+        .open(&tmp)
+        .and_then(|mut f| f.write_all(text.as_bytes()))
+        .map_err(|e| format!("{}: {e}", shown(file)))?;
     std::fs::rename(&tmp, file).map_err(|e| format!("{}: {e}", shown(file)))
 }
 
@@ -309,5 +351,58 @@ mod tests {
         for bad in ["", "/a", "\\a", "../a", "a/../../b", "C:\\x"] {
             assert!(!is_relative_inside(bad), "{bad}");
         }
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn links_are_rejected() {
+        use std::os::unix::fs::symlink;
+        let dir = tempfile::tempdir().unwrap();
+        let (wt, outside) = (dir.path().join("wt"), dir.path().join("outside"));
+        std::fs::create_dir_all(wt.join(DIR)).unwrap();
+        std::fs::create_dir(&outside).unwrap();
+        assert!(reject_links(&wt, Path::new(".shellharbor/missing/x")).is_ok());
+        symlink(outside.join("rc"), wt.join(DIR).join("q.md")).unwrap();
+        let e = reject_links(&wt, Path::new(".shellharbor/q.md")).unwrap_err();
+        assert!(
+            e.contains(".shellharbor/q.md") && !e.contains(&*dir.path().to_string_lossy()),
+            "{e}"
+        );
+        let other = dir.path().join("other");
+        std::fs::create_dir(&other).unwrap();
+        symlink(&outside, other.join(DIR)).unwrap();
+        assert!(reject_links(&other, Path::new(".shellharbor/q.md")).is_err());
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn writes_do_not_follow_links() {
+        use std::os::unix::fs::symlink;
+        let dir = tempfile::tempdir().unwrap();
+        let (wt, rc) = (dir.path().join("wt"), dir.path().join("rc"));
+        std::fs::create_dir_all(wt.join(DIR)).unwrap();
+        std::fs::write(&rc, "keep\n").unwrap();
+        // A leftover temp file that points outside.
+        symlink(&rc, wt.join(DIR).join("reviews.json.tmp")).unwrap();
+        assert!(update_reviews(&wt, |m| {
+            m.insert("a.rs".into(), "1".into());
+        })
+        .is_err());
+        assert_eq!(std::fs::read_to_string(&rc).unwrap(), "keep\n");
+        // The target itself is a link.
+        std::fs::remove_file(wt.join(DIR).join("reviews.json.tmp")).unwrap();
+        symlink(&rc, reviews_file(&wt)).unwrap();
+        assert!(update_reviews(&wt, |m| {
+            m.insert("a.rs".into(), "1".into());
+        })
+        .is_err());
+        assert_eq!(std::fs::read_to_string(&rc).unwrap(), "keep\n");
+        // `.shellharbor` is a link to a folder outside.
+        let (other, out) = (dir.path().join("other"), dir.path().join("out"));
+        std::fs::create_dir_all(&other).unwrap();
+        std::fs::create_dir_all(&out).unwrap();
+        symlink(&out, other.join(DIR)).unwrap();
+        assert!(update_project(&other, |s| *s = settings()).is_err());
+        assert!(std::fs::read_dir(&out).unwrap().next().is_none());
     }
 }

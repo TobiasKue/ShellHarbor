@@ -825,9 +825,12 @@ pub async fn automation_check(s: Shared<'_>, st: Auto<'_>, key: String) -> R<Che
     let file = Path::new(&run.worktree).join(&run.questions_file);
     let (text, print) = {
         let file = file.clone();
+        let (wt, rel) = (run.worktree.clone(), run.questions_file.clone());
         blocking(move || {
+            // Never read through a link the repository brings (it could point at shell history).
+            let linked = crate::repo_settings::reject_links(Path::new(&wt), Path::new(&rel)).is_err();
             Ok(match std::fs::read_to_string(&file) {
-                Ok(t) if !t.trim().is_empty() => (Some(t), Some(reviews::fingerprint(&file))),
+                Ok(t) if !linked && !t.trim().is_empty() => (Some(t), Some(reviews::fingerprint(&file))),
                 _ => (None, None),
             })
         })

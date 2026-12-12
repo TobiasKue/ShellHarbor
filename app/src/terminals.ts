@@ -15,7 +15,7 @@ import { DevUrlScanner, type DevUrl } from "./lib/devserver";
 import { ProgramStatus } from "./lib/programStatus";
 import { clipboardCombo, isLinkClick } from "./lib/keys";
 import { replaySize } from "./lib/replay";
-import { pathsFromUriList, shellQuote } from "./lib/shellQuote";
+import { pathsFromUriList, quotePath } from "./lib/shellQuote";
 import { pasteBytes } from "./lib/pullRequest";
 
 export const theme: ITheme = {
@@ -250,7 +250,16 @@ export class TermHandle {
           const now = paths.filter((p) => names.includes(p.split(/[\\/]/).pop() ?? ""));
           if (!now.length) return;
           const windows = navigator.userAgent.includes("Windows");
-          void api.writeSession(id, now.map((p) => shellQuote(p, windows)).join(" ") + " ");
+          // Quoted for the program in the foreground (the shell, or e.g. Claude Code); names
+          // that cannot be typed safely (control characters, % for cmd.exe) are left out.
+          void api
+            .listSessions()
+            .then((all) => all.find((s) => s.id === id)?.foreground ?? null)
+            .catch(() => null)
+            .then((fg) => {
+              const quoted = now.map((p) => quotePath(p, fg, windows)).filter((q) => q !== null);
+              if (quoted.length) void api.writeSession(id, quoted.join(" ") + " ");
+            });
           this.term.focus();
         },
       );

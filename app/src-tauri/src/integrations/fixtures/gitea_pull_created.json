@@ -2,7 +2,7 @@
   "id": 150,
   "url": "https://git.example.com/acme/web/pulls/15",
   "number": 15,
-  "user": { "id": 1, "login": "TobiasKue" },
+  "user": { "id": 1, "login": "dev" },
   "title": "WIP: Checkout form",
   "body": "- First step\n- Second step",
   "state": "open",

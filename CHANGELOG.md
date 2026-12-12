@@ -6,6 +6,25 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Security
+- Jira ticket titles and dropped file names can no longer run code in the terminal: they are
+  quoted for the shell the terminal actually runs (POSIX, fish, PowerShell with all apostrophe
+  variants, cmd.exe without `"`, `%`, `!`; a form literal in every shell when unknown), control
+  characters are dropped, and with a saved ticket file the "start Claude" prompt names only the
+  key and the file, not the title.
+
+### Fixed
+- Files in `.shellharbor/` are no longer written or read through symbolic links: a repository that
+  brings `.shellharbor` itself, a settings or ticket file, a leftover temp file or the automation's
+  questions file as a link gets an error instead of a write to (or read from) the link's target.
+- The ticket file no longer contains names of people mentioned in the description; mentions are
+  written as `@user`.
+
+### Changed
+- README, `SECURITY.md`, `EULA.md` and `docs/privacy.md` describe the Gitea and Jira integrations,
+  the ticket automation and the `shellharbor://open` link; the macOS install hint covers macOS 15
+  (*Open Anyway* under *Privacy & Security*).
+
 ## [0.2.0] - 2026-12-12
 
 ### Added
@@ -93,7 +112,7 @@ All notable changes to this project are documented here. The format follows
 
 ## [0.1.0] - 2026-12-09
 
-First public release.
+Tagged but never published as a release; 0.2.0 is the first published version.
 
 ### Added
 

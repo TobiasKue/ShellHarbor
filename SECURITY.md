@@ -11,8 +11,16 @@ reasonable time for a fix before disclosing it.
 ## What ShellHarbor protects
 
 ShellHarbor has no telemetry, updater or account and talks to no server of its own; the network is
-used only where you direct it (browser tabs, remote images in a previewed file, programs in its
-terminals), see [docs/privacy.md](docs/privacy.md).
+used only where you direct it (browser tabs, `https://` images in a previewed file, Gitea hosts and
+Jira Cloud sites you add under *Integrations*, programs in its terminals), see
+[docs/privacy.md](docs/privacy.md).
+
+* **Tokens** for Gitea and Jira are kept in the system's credential store (macOS Keychain, Windows
+  Credential Manager, Secret Service on Linux), never in a file, a log or the web view. They are
+  sent only to the host they were added for; redirects are followed only within that host, and
+  plain `http://` is accepted only for `localhost`.
+* **The `shellharbor://open` link** can be called by any app or web site. It only selects which
+  terminal to show; nothing from it is executed or typed. Its parameters are checked strictly.
 
 The background service `harbor-daemon` runs with your user's rights and accepts connections only
 from your own account:
@@ -34,6 +42,16 @@ and it polls `git status` for the worktrees of expanded projects about every 5 s
 that run programs, such as `core.fsmonitor`, clean/smudge filters or hooks (on commit), therefore
 take effect as they would in a terminal. Open only repositories whose configuration you trust, as
 you would before running `git status` in them yourself.
+
+## Settings and automation from the repository
+
+A repository can bring a `.shellharbor/` folder with saved commands and a ticket automation recipe.
+Both run commands (the recipe also starts Claude Code or Codex with its prompt and changes Jira
+tickets), so ShellHarbor runs neither until you trust it on this machine: a dialog shows the full
+command or recipe (command, start prompt, JQL, start mode) and you confirm it. The trust is stored
+per machine, outside the repository, and bound to the content; any change, for example after a
+`git pull`, needs a new confirmation. The app's core enforces this, not only the interface.
+ShellHarbor does not write or read `.shellharbor/` files through symbolic links.
 
 ## Relevant reports
 

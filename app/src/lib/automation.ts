@@ -2,6 +2,7 @@
 // the engine in `automation.ts` and the recipe dialog. No I/O here.
 
 import type { AgentStatus } from "../api";
+import { quoteText } from "./shellQuote";
 
 export type LabelSetBy = "self" | "accounts" | "anyone";
 export type StartMode = "click" | "automatic";
@@ -140,19 +141,16 @@ export function hasSlot(p: ProjectAutomation, runs: Run[]): boolean {
 }
 
 /**
- * Text of a prompt as one shell argument. Control characters (other than line breaks) are
- * dropped: the summary comes from the ticket. POSIX: single quotes (a newline inside them is
- * kept); PowerShell: single quotes with `''`, line breaks as spaces.
+ * Text of a prompt as one argument for the terminal's shell (`shell`: its foreground process,
+ * unknown = a form literal in every shell), see `quoteText`. Line breaks stay for POSIX shells.
  */
-export function quotePrompt(prompt: string, windows: boolean): string {
-  const clean = prompt.replace(/\r\n?/g, "\n").replace(/[\x00-\x09\x0b-\x1f\x7f]/g, "");
-  if (windows) return `'${clean.replace(/\n+/g, " ").replace(/'/g, "''")}'`;
-  return `'${clean.replace(/'/g, `'\\''`)}'`;
+export function quotePrompt(prompt: string, shell: string | null | undefined): string {
+  return quoteText(prompt, shell, true);
 }
 
 /** The command line that starts the agent with the prompt (typed into the new terminal). */
-export function agentCommand(agent: AutoAgent, prompt: string, windows: boolean): string {
-  return `${agent} ${quotePrompt(prompt, windows)}`;
+export function agentCommand(agent: AutoAgent, prompt: string, shell: string | null | undefined): string {
+  return `${agent} ${quotePrompt(prompt, shell)}`;
 }
 
 /** Tracks one run's agent: `finish` once it was seen working and has become idle again. */

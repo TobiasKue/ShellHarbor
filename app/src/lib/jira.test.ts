@@ -55,7 +55,7 @@ describe("jira", () => {
 
   it("writes the prompt and menu labels", () => {
     expect(claudePrompt("DEMO-12", "Fix it", ".shellharbor/ticket-DEMO-12.md")).toBe(
-      "Work on the Jira issue DEMO-12: Fix it. The ticket (description and details) is in .shellharbor/ticket-DEMO-12.md; do not commit that file.",
+      "Work on the Jira issue DEMO-12. The ticket (title, description and details) is in .shellharbor/ticket-DEMO-12.md; do not commit that file.",
     );
     expect(claudePrompt("DEMO-12", "Fix it", null)).toBe("Work on the Jira issue DEMO-12: Fix it.");
     expect(transitionLabel({ id: "1", name: "Ready for review", to: "In Review", category: "indeterminate" })).toBe(
