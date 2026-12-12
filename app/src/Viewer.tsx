@@ -269,7 +269,7 @@ function DiffView({ root, item }: { root: string; item: Extract<ViewerItem, { ki
         <button onClick={() => setSideBySide(!sideBySide)}>
           {sideBySide ? t("diff.inline") : t("diff.sideBySide")}
         </button>
-        <ReviewButton root={root} rel={item.rel} />
+        <ReviewButton root={root} rel={item.rel} itemKey={item.key} preview={!!item.preview} />
       </div>
       {doc && conflict && <DiskBanner doc={doc} kind={conflict} onDone={() => setConflict(null)} />}
       {(error || (editable && message)) && <div className="viewer-message">{error ?? message}</div>}
@@ -278,8 +278,18 @@ function DiffView({ root, item }: { root: string; item: Extract<ViewerItem, { ki
   );
 }
 
-/** Confirms the review of the shown file and moves on to the next open one. */
-function ReviewButton({ root, rel }: { root: string; rel: string }) {
+/** Confirms the review of the shown file and moves on to the next open one; after the last one a preview tab closes. */
+function ReviewButton({
+  root,
+  rel,
+  itemKey,
+  preview,
+}: {
+  root: string;
+  rel: string;
+  itemKey: string;
+  preview: boolean;
+}) {
   const inScope = useFiles((s) => reviewList(root, s).some((c) => c.rel === rel));
   const done = useFiles((s) => !!s.reviewed[root]?.[rel]);
   if (!inScope) return null;
@@ -289,6 +299,7 @@ function ReviewButton({ root, rel }: { root: string; rel: string }) {
     const s = useFiles.getState();
     const open = reviewList(root, s).filter((c) => !s.reviewed[root]?.[c.rel]);
     if (open.length) openChange(root, open[0], s.mergeBase[root] ?? null);
+    else if (preview) closeItem(root, itemKey);
   };
   return (
     <button className={done ? "review-done" : "primary"} onClick={() => void next()} title={t("review.confirmTitle")}>
