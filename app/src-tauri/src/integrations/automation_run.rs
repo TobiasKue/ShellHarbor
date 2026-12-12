@@ -593,6 +593,10 @@ fn make_worktree(project: &str, recipe: &Recipe, key: &str, branch: &str, base: 
         git::add_worktree(project, &path, branch, !exists, base)?;
         return Ok(worktree_of(project, branch)?.unwrap_or(path));
     }
+    // Everything that goes into the shell command is checked: key, branch (slug) and base.
+    if !jira::is_issue_key(key) || !a::plain_branch(branch) {
+        return Err(format!("Not usable for the worktree command: {key} / {branch}"));
+    }
     if let Some(b) = base.filter(|b| !a::plain_branch(b)) {
         return Err(format!("Not a usable base branch for the worktree command: {b}"));
     }

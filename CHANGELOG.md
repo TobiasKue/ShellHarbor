@@ -7,6 +7,9 @@ All notable changes to this project are documented here. The format follows
 ## [Unreleased]
 
 ### Security
+- Text from others typed into a terminal (review comments, Jira answers) loses all control
+  characters, so it can neither end the bracketed paste nor send keys; the worktree command of
+  the automation checks the ticket key and branch again before they reach the shell.
 - Settings from a repository no longer run without consent: the ticket automation recipe and saved
   commands in `.shellharbor/project.json` are shown in full and must be trusted on this machine
   first, and again after every change (`trust.json` in the state folder, enforced by the backend).

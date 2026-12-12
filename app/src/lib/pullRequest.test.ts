@@ -123,9 +123,13 @@ describe("review comments", () => {
 
   it("types without pressing Enter", () => {
     expect(pasteBytes("a\nb", true)).toBe("\x1b[200~a\rb\x1b[201~");
-    expect(pasteBytes("a\x1b[201~\nb", true)).toBe("\x1b[200~a\rb\x1b[201~");
+    expect(pasteBytes("a\x1b[201~\nb", true)).toBe("\x1b[200~a[201~\rb\x1b[201~");
     expect(pasteBytes("Review:\n- a\n\n- b\n", false)).toBe("Review: - a - b");
     expect(pasteBytes("x\r\ny", true)).not.toMatch(/[\r\n]$/);
+    // Foreign text (review comments, Jira answers) must not end the paste or send keys.
+    expect(pasteBytes("a\x1b[20\x1b[201~1~; rm -rf ~\n", true)).toBe("\x1b[200~a[20[201~1~; rm -rf ~\r\x1b[201~");
+    expect(pasteBytes("a\x03b\x1b[Ac\x9bd\x7f", true)).toBe("\x1b[200~ab[Acd\x1b[201~");
+    expect(pasteBytes("a\x03b\x1bc", false)).toBe("abc");
   });
 
   it("picks the active Claude terminal, else the most recently active one", () => {

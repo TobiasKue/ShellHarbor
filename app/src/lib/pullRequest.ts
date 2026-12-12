@@ -82,14 +82,15 @@ export function commentsSummary(number: number, comments: ReviewComment[]): stri
  * the lines are joined.
  */
 export function pasteBytes(text: string, bracketed: boolean): string {
-  const lines = text.split(/\r?\n/);
+  // Foreign text: no control characters (ESC, Ctrl-C, C1 ...) besides line breaks and tabs, so it
+  // can neither end the paste (also not a marker assembled around a removed one) nor send keys.
+  const lines = text.replace(/[\x00-\x08\x0b\x0c\x0e-\x1f\x7f-\x9f]/g, "").split(/\r?\n|\r/);
   if (!bracketed)
     return lines
       .map((l) => l.trim())
       .filter(Boolean)
       .join(" ");
-  // A paste end marker inside the text would end the paste early.
-  return "\x1b[200~" + lines.join("\r").split("\x1b[201~").join("") + "\x1b[201~";
+  return "\x1b[200~" + lines.join("\r") + "\x1b[201~";
 }
 
 /**
