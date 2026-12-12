@@ -100,10 +100,14 @@ export function validBranch(name: string): boolean {
   return !name.split("/").some((part) => part.startsWith("."));
 }
 
-/** First prompt for Claude Code in a worktree made from a ticket. */
+/**
+ * First prompt for Claude Code in a worktree made from a ticket. With the ticket file the title
+ * is read from there and not typed into the shell at all.
+ */
 export function claudePrompt(key: string, summary: string, file: string | null): string {
-  const base = `Work on the Jira issue ${key}: ${summary}.`;
-  return file ? `${base} The ticket (description and details) is in ${file}; do not commit that file.` : base;
+  return file
+    ? `Work on the Jira issue ${key}. The ticket (title, description and details) is in ${file}; do not commit that file.`
+    : `Work on the Jira issue ${key}: ${summary}.`;
 }
 
 /** Transitions as menu entries: the target status, with the transition's name if it differs. */

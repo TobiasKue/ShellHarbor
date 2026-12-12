@@ -97,16 +97,23 @@ describe("autoStarts", () => {
 
 describe("agentCommand", () => {
   it("quotes the prompt as one POSIX argument and keeps line breaks", () => {
-    expect(agentCommand("claude", "Fix it's\nnow", false)).toBe(`claude 'Fix it'\\''s\nnow'`);
-    expect(agentCommand("codex", "a $(rm) `x`", false)).toBe(`codex 'a $(rm) \`x\`'`);
+    expect(agentCommand("claude", "Fix it's\nnow", "zsh")).toBe(`claude 'Fix it'\\''s\nnow'`);
+    expect(agentCommand("codex", "a $(rm) `x`", "bash")).toBe(`codex 'a $(rm) \`x\`'`);
   });
 
   it("drops control characters from the ticket text", () => {
-    expect(quotePrompt("a\x1b[2Jb\x07\r\nc", false)).toBe(`'a[2Jb\nc'`);
+    expect(quotePrompt("a\x1b[2Jb\x07\x03\r\nc", "zsh")).toBe(`'a[2Jb\nc'`);
   });
 
-  it("uses literal single quotes on Windows, line breaks as spaces", () => {
-    expect(quotePrompt("it's $env:X\n\nnext", true)).toBe(`'it''s $env:X next'`);
+  it("uses literal single quotes in PowerShell, every apostrophe variant doubled", () => {
+    expect(quotePrompt("it's $env:X\n\nnext", "pwsh")).toBe(`'it''s $env:X next'`);
+    expect(quotePrompt("x’; calc; #", "pwsh.exe")).toBe(`'x’’; calc; #'`);
+  });
+
+  it("quotes for fish and cmd.exe, and literally for any shell when unknown", () => {
+    expect(quotePrompt("x\\'; calc; #", "fish")).toBe(`'x\\\\\\'; calc; #'`);
+    expect(quotePrompt('x" & calc & "%P%', "cmd.exe")).toBe(`"x & calc & P"`);
+    expect(quotePrompt("Fix $(calc)", null)).toBe(`"Fix (calc)"`);
   });
 });
 
