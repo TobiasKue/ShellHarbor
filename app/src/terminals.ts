@@ -189,6 +189,20 @@ export class TermHandle {
     this.term.unicode.activeVersion = "11";
     this.term.loadAddon(new WebLinksAddon((e, uri) => isLinkClick(e) && hooks.onUrl(id, uri)));
     this.term.open(this.el);
+    // ⌘-click (Ctrl-click elsewhere) belongs to ShellHarbor: with mouse reporting on (Claude Code,
+    // vim, htop) xterm would also send the click to the program, which then opens the link itself.
+    // Listeners on the screen element run after xterm's link detection and before the reporting
+    // handler on the outer element, so stopping here keeps the link and drops the report.
+    const screen = this.term.element?.querySelector(".xterm-screen");
+    for (const type of ["mousedown", "mouseup"] as const) {
+      screen?.addEventListener(type, (ev) => {
+        const e = ev as MouseEvent;
+        if (!isLinkClick(e) || this.term.modes.mouseTrackingMode === "none") return;
+        e.stopPropagation();
+        e.preventDefault();
+        if (type === "mousedown") this.term.focus();
+      });
+    }
     this.term.registerLinkProvider({
       provideLinks: (y, callback) => {
         const { text, cells } = logicalLine(this.term.buffer.active, y - 1);
