@@ -50,6 +50,23 @@ function usePreviewSrc(path: string): string | null | undefined {
   return src;
 }
 
+/** True once the files next to `path` may load (relative images); before that, nothing renders. */
+function useFolderAllowed(path: string, wanted: boolean): boolean {
+  const [ready, setReady] = useState<string | null>(null);
+  useEffect(() => {
+    if (!wanted) return;
+    let live = true;
+    api
+      .allowPreviewFolder(path)
+      .catch(() => false)
+      .then(() => live && setReady(path));
+    return () => {
+      live = false;
+    };
+  }, [path, wanted]);
+  return !wanted || ready === path;
+}
+
 /** Asset URL of a folder with readable slashes, so relative URLs resolve against it. */
 function assetDirUrl(dir: string): string | null {
   const url = assetUrl(dir);
@@ -100,6 +117,7 @@ function TextPreview({
   showSource,
 }: PreviewProps & { model: monaco.editor.ITextModel }) {
   const text = useModelText(model);
+  if (!useFolderAllowed(path, kind === "html" || kind === "markdown")) return null;
   switch (kind) {
     case "json":
       return <JsonPreview text={text} view={jsonView} showSource={showSource} />;

@@ -306,6 +306,19 @@ fn allow_preview_file(app: tauri::AppHandle, path: String) -> bool {
     std::path::Path::new(&path).is_file() && app.asset_protocol_scope().allow_file(&path).is_ok()
 }
 
+/// Lets the asset protocol read below the folder of an HTML or Markdown file the user opened
+/// outside the projects, for its relative images; the page itself runs without scripts.
+#[tauri::command]
+fn allow_preview_folder(app: tauri::AppHandle, path: String) -> bool {
+    let file = std::path::Path::new(&path);
+    match file.parent() {
+        Some(dir) if file.is_file() && dir.parent().is_some() => {
+            app.asset_protocol_scope().allow_directory(dir, true).is_ok()
+        }
+        _ => false,
+    }
+}
+
 #[tauri::command]
 async fn is_pdf(path: String) -> R<bool> {
     blocking(move || Ok(files::is_pdf(&path))).await
@@ -633,6 +646,7 @@ fn main() {
             file_mtime,
             is_pdf,
             allow_preview_file,
+            allow_preview_folder,
             open_dir,
             dropped_paths,
             ports_alive,
