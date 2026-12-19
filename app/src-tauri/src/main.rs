@@ -299,6 +299,13 @@ async fn file_mtime(path: String) -> R<Option<u64>> {
     blocking(move || Ok(files::stat_mtime(&path))).await
 }
 
+/// Lets the asset protocol read one file the user opened outside the projects, such as an image
+/// in a temporary folder; `read_file` reads any path already, so this widens nothing.
+#[tauri::command]
+fn allow_preview_file(app: tauri::AppHandle, path: String) -> bool {
+    std::path::Path::new(&path).is_file() && app.asset_protocol_scope().allow_file(&path).is_ok()
+}
+
 #[tauri::command]
 async fn is_pdf(path: String) -> R<bool> {
     blocking(move || Ok(files::is_pdf(&path))).await
@@ -625,6 +632,7 @@ fn main() {
             write_file,
             file_mtime,
             is_pdf,
+            allow_preview_file,
             open_dir,
             dropped_paths,
             ports_alive,

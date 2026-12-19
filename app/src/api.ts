@@ -322,6 +322,8 @@ export const api = {
   fileMtime: (path: string) => invoke<number | null>("file_mtime", { path }),
   /** Does the file start with the PDF magic bytes `%PDF-`? */
   isPdf: (path: string) => invoke<boolean>("is_pdf", { path }),
+  /** Lets previews load a file outside the projects; false if it is not a file. */
+  allowPreviewFile: (path: string) => invoke<boolean>("allow_preview_file", { path }),
   /** Paths of the files just dropped onto the page (macOS drag pasteboard; empty elsewhere). */
   droppedPaths: () => invoke<string[]>("dropped_paths"),
   /** Posts a notification whose click opens `target` (macOS app bundle); false: use the plugin. */

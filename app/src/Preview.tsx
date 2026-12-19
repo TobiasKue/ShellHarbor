@@ -31,6 +31,25 @@ export function assetUrl(path: string): string | null {
   }
 }
 
+/** Asset URL of a previewed file; also outside the projects, once the backend allows it. */
+function usePreviewSrc(path: string): string | null | undefined {
+  const [src, setSrc] = useState<string | null | undefined>(undefined);
+  useEffect(() => {
+    const url = assetUrl(path);
+    if (!url) return setSrc(null);
+    let live = true;
+    setSrc(undefined);
+    api
+      .allowPreviewFile(path)
+      .catch(() => false)
+      .then(() => live && setSrc(url));
+    return () => {
+      live = false;
+    };
+  }, [path]);
+  return src;
+}
+
 /** Asset URL of a folder with readable slashes, so relative URLs resolve against it. */
 function assetDirUrl(dir: string): string | null {
   const url = assetUrl(dir);
@@ -66,7 +85,7 @@ export interface PreviewProps {
 }
 
 export function Preview(p: PreviewProps) {
-  if (p.kind === "image") return <ImagePreview path={p.path} src={assetUrl(p.path)} />;
+  if (p.kind === "image") return <FileImagePreview path={p.path} />;
   if (p.kind === "pdf") return <PdfPreview path={p.path} />;
   if (!p.model) return null;
   return <TextPreview {...p} model={p.model} />;
@@ -372,6 +391,11 @@ function SvgPreview({ text, path }: { text: string; path: string }) {
   return <ImagePreview path={path} src={url} />;
 }
 
+function FileImagePreview({ path }: { path: string }) {
+  const src = usePreviewSrc(path);
+  return src === undefined ? null : <ImagePreview path={path} src={src} />;
+}
+
 function ImagePreview({ path, src }: { path: string; src: string | null }) {
   const [zoom, setZoom] = useState<number | "fit">("fit");
   const [size, setSize] = useState<{ w: number; h: number } | null>(null);
@@ -436,7 +460,7 @@ function ImagePreview({ path, src }: { path: string; src: string | null }) {
 }
 
 function PdfPreview({ path }: { path: string }) {
-  const src = assetUrl(path);
+  const src = usePreviewSrc(path);
   // The asset protocol sniffs the type from the content: only a file that really starts with
   // `%PDF-` goes into the frame, anything else (e.g. HTML named .pdf) would run as a page there.
   const [isPdf, setIsPdf] = useState<boolean | null>(null);
@@ -452,6 +476,7 @@ function PdfPreview({ path }: { path: string }) {
       live = false;
     };
   }, [path, src]);
+  if (src === undefined) return null;
   if (!src) return <div className="viewer-message">{t("preview.pdfAppOnly")}</div>;
   if (isPdf === null) return null;
   if (!isPdf)
