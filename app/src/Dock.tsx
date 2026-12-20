@@ -19,7 +19,8 @@ import {
   sessionsOf,
   useStore,
 } from "./store";
-import { getTerm } from "./terminals";
+import { focusTerminal, getTerm } from "./terminals";
+import { monaco } from "./monaco";
 import { pinItem, useFiles, type ViewerItem } from "./files";
 import { DocView, closeWithCheck, docLabel } from "./Viewer";
 import { toolLabel, ToolBadge, ToolView } from "./LeftPanel";
@@ -306,6 +307,26 @@ function endDrag() {
   useLayout.setState({ dragging: null });
 }
 
+/** Puts the keyboard on a tab's content after a click on its header, so typing goes straight there. */
+function focusTabContent(group: HTMLElement | null, tab: string) {
+  if (isTerm(tab)) return focusTerminal(Number(tab.slice(5)));
+  requestAnimationFrame(() =>
+    requestAnimationFrame(() => {
+      const body = group?.querySelector<HTMLElement>(":scope > .dock-body");
+      if (!body) return;
+      // The visible editor; in a diff the modified side, which Monaco creates last.
+      const ed = monaco.editor
+        .getEditors()
+        .filter((x) => body.contains(x.getContainerDomNode()) && x.getContainerDomNode().offsetParent !== null)
+        .at(-1);
+      if (ed) return ed.focus();
+      body
+        .querySelector<HTMLElement>("input:not([type=hidden]), textarea, select, [tabindex]:not([tabindex='-1'])")
+        ?.focus();
+    }),
+  );
+}
+
 function TabHead({
   root,
   tab,
@@ -324,7 +345,11 @@ function TabHead({
       draggable
       onDragStart={(e) => startDrag(e, root, tab)}
       onDragEnd={endDrag}
-      onMouseDown={(e) => e.button === 0 && activateTab(root, tab)}
+      onMouseDown={(e) => {
+        if (e.button !== 0) return;
+        activateTab(root, tab);
+        focusTabContent(e.currentTarget.closest<HTMLElement>(".dock-group"), tab);
+      }}
       onAuxClick={(e) => e.button === 1 && void closeTab(root, tab)}
       onContextMenu={(e) => isTerm(tab) && openSessionMenu(e, Number(tab.slice(5)))}
     >
