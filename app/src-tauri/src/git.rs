@@ -513,26 +513,56 @@ pub fn parse_grep(out: &str) -> Vec<Hit> {
         .collect()
 }
 
-/// Searches tracked and untracked (not ignored) text files.
+/// Git-ignored files that do not sit in an ignored folder, such as `appsettings.json` or
+/// `.env`: wanted in search, unlike build output and dependencies, which git ignores as
+/// whole folders (`bin/`, `node_modules/`).
+pub fn ignored_files(root: &str) -> Vec<String> {
+    let Ok(out) = git(
+        root,
+        &[
+            "ls-files",
+            "-z",
+            "--others",
+            "--ignored",
+            "--exclude-standard",
+            "--directory",
+        ],
+    ) else {
+        return vec![];
+    };
+    out.split('\0')
+        .filter(|p| !p.is_empty() && !p.ends_with('/'))
+        .filter(|p| p.rsplit('/').next() != Some(".DS_Store"))
+        .map(str::to_string)
+        .collect()
+}
+
+/// Searches tracked and untracked text files, ignored ones outside ignored folders included.
 pub fn search(root: &str, query: &str, regex: bool, case_sensitive: bool) -> Result<Vec<Hit>, String> {
     if query.is_empty() {
         return Ok(vec![]);
     }
-    let mut args = vec![
-        "grep",
-        "-n",
-        "-I",
-        "--column",
-        "-z",
-        "--untracked",
-        "--no-color",
-        "--full-name",
-    ];
+    let mut hits = grep(root, query, regex, case_sensitive, &["--untracked"])?;
+    let ignored = ignored_files(root);
+    if !ignored.is_empty() && hits.len() < MAX_HITS {
+        let mut extra = vec!["--no-index", "--"];
+        extra.extend(ignored.iter().map(String::as_str));
+        // Best effort: these files must not make the whole search fail.
+        hits.extend(grep(root, query, regex, case_sensitive, &extra).unwrap_or_default());
+        hits.truncate(MAX_HITS);
+    }
+    Ok(hits)
+}
+
+fn grep(root: &str, query: &str, regex: bool, case_sensitive: bool, extra: &[&str]) -> Result<Vec<Hit>, String> {
+    let mut args = vec!["grep", "-n", "-I", "--column", "-z", "--no-color", "--full-name"];
     args.push(if regex { "-E" } else { "-F" });
     if !case_sensitive {
         args.push("-i");
     }
     args.extend(["-e", query]);
+    // Options before the `--` that may start `extra`.
+    args.extend(extra);
     let out = command()
         .current_dir(root)
         .args(&args)

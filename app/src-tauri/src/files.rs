@@ -203,11 +203,12 @@ pub fn join_slash(base: &str, rel: &str) -> String {
     format!("{}/{rel}", base.trim_end_matches(['/', '\\']))
 }
 
-/// Tracked and untracked (not ignored) files, relative to `root`, for quick open.
+/// Tracked, untracked and ignored files outside ignored folders, relative to `root`, for quick open.
 pub fn all_files(root: &str) -> Result<Vec<String>, String> {
     let out = git(root, &["ls-files", "-z", "--cached", "--others", "--exclude-standard"])?;
     let mut files: Vec<String> = out.split('\0').filter(|s| !s.is_empty()).map(str::to_string).collect();
     files.dedup();
+    files.extend(crate::git::ignored_files(root));
     Ok(files)
 }
 
@@ -248,6 +249,36 @@ mod tests {
         assert_eq!(m["/r/c.rs"], "U");
         assert_eq!(m["/r/b.rs"], "A");
         assert!(!m.contains_key("/r/old.rs"));
+    }
+
+    #[test]
+    fn quick_open_and_search_find_ignored_files_outside_ignored_folders() {
+        let dir = tempfile::tempdir().unwrap();
+        let r = dir.path().to_str().unwrap();
+        git(r, &["init", "-q"]).unwrap();
+        let put = |rel: &str| {
+            let p = dir.path().join(rel);
+            std::fs::create_dir_all(p.parent().unwrap()).unwrap();
+            std::fs::write(p, "secret=1").unwrap();
+        };
+        std::fs::write(
+            dir.path().join(".gitignore"),
+            "target/\nappsettings.json\n.env\n.DS_Store\n",
+        )
+        .unwrap();
+        for rel in ["a.txt", ".env", "api/appsettings.json", "target/out.json", ".DS_Store"] {
+            put(rel);
+        }
+        let mut files = all_files(r).unwrap();
+        files.sort();
+        assert_eq!(files, vec![".env", ".gitignore", "a.txt", "api/appsettings.json"]);
+        let mut hits: Vec<_> = crate::git::search(r, "SECRET", false, false)
+            .unwrap()
+            .into_iter()
+            .map(|h| h.rel)
+            .collect();
+        hits.sort();
+        assert_eq!(hits, vec![".env", "a.txt", "api/appsettings.json"]);
     }
 
     #[test]
