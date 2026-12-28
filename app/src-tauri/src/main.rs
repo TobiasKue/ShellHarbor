@@ -745,4 +745,15 @@ mod tests {
         let manifest = names(include_str!("../build.rs"), "&[&str] = &[");
         assert_eq!(handler, manifest);
     }
+
+    /// A command missing in the capability is denied at run time in the app.
+    #[test]
+    fn capability_allows_every_command() {
+        let capability = include_str!("../capabilities/default.json");
+        let missing: Vec<_> = names(include_str!("main.rs"), "generate_handler![")
+            .into_iter()
+            .filter(|c| !capability.contains(&format!("\"allow-{}\"", c.replace('_', "-"))))
+            .collect();
+        assert!(missing.is_empty(), "not in capabilities/default.json: {missing:?}");
+    }
 }

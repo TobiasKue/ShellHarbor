@@ -36,6 +36,8 @@ const COMMANDS: &[&str] = &[
     "write_file",
     "file_mtime",
     "is_pdf",
+    "allow_preview_file",
+    "allow_preview_folder",
     "open_dir",
     "dropped_paths",
     "ports_alive",

@@ -34,6 +34,9 @@
     "allow-reorder-projects",
     "allow-set-worktree-order",
     "allow-set-project-commands",
+    "allow-command-trusted",
+    "allow-trust-command",
+    "allow-run-saved-command",
     "allow-set-review-scope",
     "allow-review-state",
     "allow-mark-reviewed",
@@ -48,6 +51,8 @@
     "allow-write-file",
     "allow-file-mtime",
     "allow-is-pdf",
+    "allow-allow-preview-file",
+    "allow-allow-preview-folder",
     "allow-open-dir",
     "allow-dropped-paths",
     "allow-notify-native",
@@ -109,6 +114,8 @@
     "allow-automation-attach",
     "allow-automation-dismiss",
     "allow-automation-check",
-    "allow-automation-finish"
+    "allow-automation-finish",
+    "allow-automation-trust",
+    "allow-automation-delivered"
   ]
 }
