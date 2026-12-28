@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { appCombo, clipboardCombo, isLinkClick, keyLabel } from "./keys";
+import { appCombo, clipboardCombo, isLinkClick, keyLabel, windowsClipboardCombo } from "./keys";
 
 const ev = (key: string, mods: { meta?: boolean; ctrl?: boolean; shift?: boolean; alt?: boolean } = {}, code = "") => ({
   key,
@@ -39,6 +39,17 @@ describe("clipboard and links", () => {
     expect(clipboardCombo(ev("V", { ctrl: true, shift: true }, "KeyV"), false)).toBe("paste");
     expect(clipboardCombo(ev("c", { ctrl: true }, "KeyC"), false)).toBeNull();
     expect(clipboardCombo(ev("C", { ctrl: true, shift: true }, "KeyC"), true)).toBeNull();
+  });
+
+  it("pastes with Ctrl+V and copies a selection with Ctrl+C on Windows only", () => {
+    const v = ev("v", { ctrl: true }, "KeyV");
+    const c = ev("c", { ctrl: true }, "KeyC");
+    expect(windowsClipboardCombo(v, false, true)).toBe("paste");
+    expect(windowsClipboardCombo(c, true, true)).toBe("copy");
+    expect(windowsClipboardCombo(c, false, true)).toBeNull();
+    expect(windowsClipboardCombo(ev("v", { ctrl: true, alt: true }, "KeyV"), false, true)).toBeNull();
+    expect(windowsClipboardCombo(v, false, false)).toBeNull();
+    expect(windowsClipboardCombo(c, true, false)).toBeNull();
   });
 
   it("opens links with ⌘-click on macOS and Ctrl-click elsewhere", () => {

@@ -13,7 +13,7 @@ import { parseOsc7 } from "./lib/cwd";
 import { classifyHyperlink } from "./lib/hyperlink";
 import { DevUrlScanner, type DevUrl } from "./lib/devserver";
 import { ProgramStatus } from "./lib/programStatus";
-import { clipboardCombo, isLinkClick } from "./lib/keys";
+import { clipboardCombo, isLinkClick, windowsClipboardCombo } from "./lib/keys";
 import { replaySize } from "./lib/replay";
 import { pathsFromUriList, quotePath } from "./lib/shellQuote";
 import { pasteBytes } from "./lib/pullRequest";
@@ -297,6 +297,19 @@ export class TermHandle {
               (text) => this.term.paste(text),
               () => {},
             );
+        }
+        return false;
+      }
+      const plain = windowsClipboardCombo(e, this.term.hasSelection());
+      // Not sent to the shell and not prevented: the webview then fires its own paste event,
+      // which xterm handles like the paste of the context menu.
+      if (plain === "paste") return false;
+      if (plain === "copy") {
+        if (e.type === "keydown") {
+          e.preventDefault();
+          void navigator.clipboard?.writeText(this.term.getSelection()).catch(() => {});
+          // The next Ctrl+C interrupts the program again.
+          this.term.clearSelection();
         }
         return false;
       }

@@ -11,6 +11,9 @@ function detectMac(): boolean {
 /** True on macOS. Tests pass `mac` explicitly to the functions below. */
 export const IS_MAC = detectMac();
 
+/** True on Windows, where terminals also copy and paste with plain Ctrl+C/Ctrl+V. */
+export const IS_WINDOWS = /Windows/.test(globalThis.navigator?.userAgent ?? "");
+
 type Keyish = Pick<KeyboardEvent, "key" | "code" | "metaKey" | "ctrlKey" | "shiftKey" | "altKey">;
 
 /** An app shortcut: `key` as macOS would name it (lower case), `shift` for the ⌘⇧ variants. */
@@ -42,6 +45,20 @@ export function clipboardCombo(e: Keyish, mac = IS_MAC): "copy" | "paste" | null
   if (mac || !e.ctrlKey || !e.shiftKey || e.altKey || e.metaKey) return null;
   if (e.code === "KeyC" || e.key.toLowerCase() === "c") return "copy";
   if (e.code === "KeyV" || e.key.toLowerCase() === "v") return "paste";
+  return null;
+}
+
+/**
+ * Plain Ctrl+V / Ctrl+C in a terminal on Windows, as in Windows Terminal: Ctrl+V pastes, Ctrl+C
+ * copies only while text is selected and otherwise interrupts the program. Elsewhere both belong
+ * to the shell.
+ */
+export function windowsClipboardCombo(e: Keyish, hasSelection: boolean, windows = IS_WINDOWS): "copy" | "paste" | null {
+  // AltGr arrives as Ctrl+Alt: leave it to the keyboard layout.
+  if (!windows || !e.ctrlKey || e.shiftKey || e.altKey || e.metaKey) return null;
+  const key = e.key.toLowerCase();
+  if (key === "v") return "paste";
+  if (key === "c" && hasSelection) return "copy";
   return null;
 }
 

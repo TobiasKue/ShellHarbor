@@ -6,6 +6,10 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Fixed
+- Windows: Ctrl+V pastes in terminals, and Ctrl+C copies while text is selected (without a
+  selection it still interrupts the program), as in Windows Terminal.
+
 ## [0.2.0] - 2026-12-12
 
 ### Security
