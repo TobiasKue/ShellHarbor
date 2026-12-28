@@ -6,9 +6,26 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.2.1] - 2026-12-28
+
+### Added
+- Programs in terminals can use the microphone on macOS, such as voice input in Claude Code;
+  macOS asks for permission.
+- Images and PDFs opened outside the projects have a preview, and HTML and Markdown previews there
+  load their relative images.
+
+### Changed
+- Quick open and search also find ignored files outside ignored folders, such as
+  `appsettings.json` and `.env`.
+- A click on a tab's header puts the keyboard on its content, so typing goes there.
+
 ### Fixed
 - Windows: Ctrl+V pastes in terminals, and Ctrl+C copies while text is selected (without a
   selection it still interrupts the program), as in Windows Terminal.
+- Trusting and running saved commands, trusting a ticket automation recipe and confirming delivered
+  Jira answers were denied by the app's own permission list in 0.2.0.
+- ⌘-click (Ctrl-click) on a link in a terminal is no longer also sent to programs that report
+  mouse events, which then opened the link themselves.
 
 ## [0.2.0] - 2026-12-12
 
