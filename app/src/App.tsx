@@ -22,6 +22,7 @@ import {
 } from "./store";
 import { configureTerminals, getTerm, peekTerm, setAllFontSize } from "./terminals";
 import { Sidebar } from "./Sidebar";
+import { TitleBar } from "./TitleBar";
 import { Workspace } from "./Workspace";
 import { NewWorktreeDialog } from "./NewWorktreeDialog";
 import { CommandsDialog } from "./CommandsDialog";
@@ -399,53 +400,56 @@ export function App() {
   }, [wtKey]);
 
   return (
-    <div className="app">
-      <Sidebar />
-      <div className="main-col">
-        <Workspace />
-        {/* Notices take their own strip under the workspace instead of covering the terminal. */}
-        <div className="notice-bar">
-          {disconnected && (
-            <div className="banner banner-error">
-              {t("app.disconnected")}
-              <button onClick={() => location.reload()}>{t("app.reconnect")}</button>
-            </div>
-          )}
-          {error && (
-            <div className="banner banner-error" role="alert">
-              <span className="banner-text">{error}</span>
-              <button onClick={() => useStore.setState({ error: null })}>OK</button>
-            </div>
-          )}
-          {info && (
-            <div className="banner banner-info" role="status">
-              <span className="banner-text">{info}</span>
-              <button onClick={() => useStore.setState({ info: null })}>OK</button>
-            </div>
-          )}
-          {restorable && (
-            <div className="banner banner-info">
-              {t("app.restore.question", { count: restorable.length })}
-              <button className="primary" onClick={() => void restoreSessions()}>
-                {t("app.restore.yes")}
-              </button>
-              <button onClick={() => useStore.setState({ restorable: null })}>{t("app.restore.no")}</button>
-            </div>
-          )}
-          <ChangesOffer />
+    <>
+      <TitleBar />
+      <div className="app">
+        <Sidebar />
+        <div className="main-col">
+          <Workspace />
+          {/* Notices take their own strip under the workspace instead of covering the terminal. */}
+          <div className="notice-bar">
+            {disconnected && (
+              <div className="banner banner-error">
+                {t("app.disconnected")}
+                <button onClick={() => location.reload()}>{t("app.reconnect")}</button>
+              </div>
+            )}
+            {error && (
+              <div className="banner banner-error" role="alert">
+                <span className="banner-text">{error}</span>
+                <button onClick={() => useStore.setState({ error: null })}>OK</button>
+              </div>
+            )}
+            {info && (
+              <div className="banner banner-info" role="status">
+                <span className="banner-text">{info}</span>
+                <button onClick={() => useStore.setState({ info: null })}>OK</button>
+              </div>
+            )}
+            {restorable && (
+              <div className="banner banner-info">
+                {t("app.restore.question", { count: restorable.length })}
+                <button className="primary" onClick={() => void restoreSessions()}>
+                  {t("app.restore.yes")}
+                </button>
+                <button onClick={() => useStore.setState({ restorable: null })}>{t("app.restore.no")}</button>
+              </div>
+            )}
+            <ChangesOffer />
+          </div>
         </div>
+        <WebLayer />
+        {showNewWorktree && <NewWorktreeDialog projectId={showNewWorktree} />}
+        {showCommands && <CommandsDialog projectId={showCommands} />}
+        {showCleanup && <CleanupDialog projectId={showCleanup} />}
+        {showIntegrations && <IntegrationsDialog />}
+        {showCreatePr && <CreatePrDialog path={showCreatePr} />}
+        <TicketWorktreeHost />
+        <AutomationHost />
+        <TrustDialog />
+        <ContextMenu />
+        {palette && <Palette mode={palette} onClose={closePalette} />}
       </div>
-      <WebLayer />
-      {showNewWorktree && <NewWorktreeDialog projectId={showNewWorktree} />}
-      {showCommands && <CommandsDialog projectId={showCommands} />}
-      {showCleanup && <CleanupDialog projectId={showCleanup} />}
-      {showIntegrations && <IntegrationsDialog />}
-      {showCreatePr && <CreatePrDialog path={showCreatePr} />}
-      <TicketWorktreeHost />
-      <AutomationHost />
-      <TrustDialog />
-      <ContextMenu />
-      {palette && <Palette mode={palette} onClose={closePalette} />}
-    </div>
+    </>
   );
 }

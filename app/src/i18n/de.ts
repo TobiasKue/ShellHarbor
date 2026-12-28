@@ -14,6 +14,11 @@ export const de = {
   "common.loading": "Lade …",
   "common.files": { one: "1 Datei", other: "{count} Dateien" },
 
+  // ---------- title bar (Windows) ----------
+  "titlebar.minimize": "Minimieren",
+  "titlebar.maximize": "Maximieren",
+  "titlebar.restore": "Verkleinern",
+
   // ---------- app ----------
   "app.fileNotFound": "Datei nicht gefunden: {path}",
   "app.quit.title": "Beenden",

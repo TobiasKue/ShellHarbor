@@ -66,9 +66,65 @@ button:disabled {
   overflow: hidden;
 }
 
+#root {
+  display: flex;
+  flex-direction: column;
+}
 .app {
   display: flex;
-  height: 100%;
+  flex: 1;
+  min-height: 0;
+}
+
+/* ---------- title bar (Windows) ---------- */
+
+.titlebar {
+  position: relative;
+  /* Above dialogs, so the window can still be moved and closed. */
+  z-index: 70;
+  flex: none;
+  display: grid;
+  grid-template-columns: 1fr minmax(0, auto) 1fr;
+  align-items: center;
+  height: 34px;
+  background: var(--bg-side);
+  border-bottom: 1px solid var(--line);
+  font-family: "Segoe UI Variable Text", "Segoe UI", sans-serif;
+  font-size: 12px;
+}
+.titlebar-app {
+  padding-left: 12px;
+  font-weight: 600;
+  color: var(--text-dim);
+}
+.titlebar-title {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--text-dim);
+}
+.titlebar-buttons {
+  justify-self: end;
+  align-self: stretch;
+  display: flex;
+}
+.titlebar-button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 46px;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: var(--text-dim);
+}
+.titlebar-button:hover {
+  color: var(--text);
+}
+.titlebar-button.is-close:hover {
+  background: #c42b1c;
+  color: #fff;
 }
 
 /* ---------- sidebar ---------- */

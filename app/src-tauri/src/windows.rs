@@ -181,6 +181,10 @@ pub fn open(app: &AppHandle, label: Option<String>) -> R<String> {
     }
     let mut config = app.config().app.windows.first().cloned().ok_or("No window in config")?;
     config.label = label.clone();
+    if cfg!(windows) {
+        // The page draws its own title bar there (app/src/TitleBar.tsx).
+        config.decorations = false;
+    }
     tauri::WebviewWindowBuilder::from_config(app, &config)
         .map_err(|e| e.to_string())?
         .devtools(cfg!(debug_assertions))

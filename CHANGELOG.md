@@ -6,6 +6,10 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Changed
+- Windows: a dark title bar in the style of the app, with the project and branch in the middle,
+  replaces the white one of the system.
+
 ## [0.2.1] - 2026-12-28
 
 ### Added

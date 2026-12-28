@@ -13,6 +13,11 @@ export const en: Messages = {
   "common.loading": "Loading …",
   "common.files": { one: "1 file", other: "{count} files" },
 
+  // ---------- title bar (Windows) ----------
+  "titlebar.minimize": "Minimize",
+  "titlebar.maximize": "Maximize",
+  "titlebar.restore": "Restore",
+
   // ---------- app ----------
   "app.fileNotFound": "File not found: {path}",
   "app.quit.title": "Quit",
