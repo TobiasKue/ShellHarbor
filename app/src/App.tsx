@@ -196,6 +196,14 @@ configureTerminals(
       useStore.setState((s) => ({ termTitle: { ...s.termTitle, [id]: title } }));
     },
     onProgramStatus: scheduleAgents,
+    programOf(id) {
+      const s = useStore.getState();
+      const a = s.agents[id];
+      return {
+        agent: a && a.state !== "ended" ? a.agent : undefined,
+        foreground: s.sessions[id]?.foreground ?? null,
+      };
+    },
     isAppShortcut,
     onFileLink: (id, path, line, column) => void openFileLink(id, path, line, column),
     onUrl(id, uri) {

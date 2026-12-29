@@ -13,7 +13,8 @@ import { parseOsc7 } from "./lib/cwd";
 import { classifyHyperlink } from "./lib/hyperlink";
 import { DevUrlScanner, type DevUrl } from "./lib/devserver";
 import { ProgramStatus } from "./lib/programStatus";
-import { clipboardCombo, isLinkClick, windowsClipboardCombo } from "./lib/keys";
+import { IS_WINDOWS, clipboardCombo, isLinkClick, windowsClipboardCombo } from "./lib/keys";
+import { imagePasteKey, isImageOnly } from "./lib/imagePaste";
 import { replaySize } from "./lib/replay";
 import { pathsFromUriList, quotePath } from "./lib/shellQuote";
 import { pasteBytes } from "./lib/pullRequest";
@@ -48,6 +49,8 @@ export interface TermHooks {
   onTitle(id: number, title: string): void;
   /** A program (e.g. Codex CLI) reported its state via OSC 7501, see `program`. */
   onProgramStatus(id: number): void;
+  /** Program in the terminal: reporting agent and foreground process, as last polled. */
+  programOf(id: number): { agent?: string; foreground: string | null };
   /** Return false to keep a key away from the terminal (app shortcut). */
   isAppShortcut(e: KeyboardEvent): boolean;
   /** ⌘-click (Ctrl-click off macOS) on something that looks like `path[:line[:col]]`. */
@@ -285,6 +288,24 @@ export class TermHandle {
       if (dir) this.shellCwd = dir;
       return true;
     });
+
+    // An image in the clipboard: xterm would paste an empty text. Runs before its paste handler
+    // (capture) for Ctrl+V and the context menu.
+    if (IS_WINDOWS)
+      this.el.addEventListener(
+        "paste",
+        (e) => {
+          if (!isImageOnly(e.clipboardData)) return;
+          e.preventDefault();
+          e.stopPropagation();
+          const key = imagePasteKey({
+            ...hooks.programOf(id),
+            bracketedPaste: this.term.modes.bracketedPasteMode,
+          });
+          if (key) void api.writeSession(id, key);
+        },
+        true,
+      );
 
     this.term.attachCustomKeyEventHandler((e) => {
       const clip = clipboardCombo(e);

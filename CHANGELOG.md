@@ -10,6 +10,10 @@ All notable changes to this project are documented here. The format follows
 - Windows: a dark title bar in the style of the app, with the project and branch in the middle,
   replaces the white one of the system.
 
+### Fixed
+- Windows: Ctrl+V also pastes images into Claude Code and Codex; Claude Code only took them with
+  Alt+V.
+
 ## [0.2.1] - 2026-12-28
 
 ### Added

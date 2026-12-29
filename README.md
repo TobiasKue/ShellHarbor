@@ -143,7 +143,7 @@ On Linux and Windows, Ctrl alone belongs to the shell, so every ⌘ below is **C
 ⌘⇧ is **Ctrl+Shift+Alt** (⌘T → Ctrl+Shift+T, ⌘⇧P → Ctrl+Shift+Alt+P); only saving in the editor is
 Ctrl+S. Copy and paste in the
 terminal are Ctrl+Shift+C / Ctrl+Shift+V (on Windows also
-Ctrl+V, and Ctrl+C while text is selected), links open with Ctrl + click. The app shows the
+Ctrl+V, which also hands images to Claude Code and Codex, and Ctrl+C while text is selected), links open with Ctrl + click. The app shows the
 shortcuts in the form of the running platform.
 
 | Shortcut | Action |
