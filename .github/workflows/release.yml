@@ -45,7 +45,7 @@ jobs:
           ditto -c -k --keepParent ShellHarbor.app "$GITHUB_WORKSPACE/ShellHarbor-${GITHUB_REF_NAME#v}-macos-arm64.zip"
 
       # build-app.sh generated the notices that the bundles ship; attach them once, from this job.
-      - uses: softprops/action-gh-release@88b783939ccdbabad21b9a37510aed7fad5f2e60 # v3.0.5
+      - uses: softprops/action-gh-release@4b16ca36ffa01f3b44351ceb81325d21f48602d5 # v3.1.1
         with:
           files: |
             ShellHarbor-*-macos-arm64.zip
@@ -90,7 +90,7 @@ jobs:
           cp target/release/bundle/appimage/*.AppImage "ShellHarbor-$v-linux-x86_64.AppImage"
           cp target/release/bundle/deb/*.deb "shellharbor_${v}_amd64.deb"
 
-      - uses: softprops/action-gh-release@88b783939ccdbabad21b9a37510aed7fad5f2e60 # v3.0.5
+      - uses: softprops/action-gh-release@4b16ca36ffa01f3b44351ceb81325d21f48602d5 # v3.1.1
         with:
           files: |
             ShellHarbor-*-linux-x86_64.AppImage
@@ -130,7 +130,7 @@ jobs:
           cp target/release/bundle/nsis/*-setup.exe "ShellHarbor-$v-windows-x64-setup.exe"
           cp target/release/bundle/msi/*.msi "ShellHarbor-$v-windows-x64.msi"
 
-      - uses: softprops/action-gh-release@88b783939ccdbabad21b9a37510aed7fad5f2e60 # v3.0.5
+      - uses: softprops/action-gh-release@4b16ca36ffa01f3b44351ceb81325d21f48602d5 # v3.1.1
         with:
           files: |
             ShellHarbor-*-windows-x64-setup.exe
